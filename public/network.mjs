@@ -141,6 +141,48 @@ export async function inspect(e, fn, ...args) {
   return valueOf(r.results[0].xdr);
 }
 export const getReceipt = (hash) => request('getTransaction', { hash });
+// Read a previously submitted transaction. Keep broadcast polling on RPC:
+// NOT_FOUND is expected there while the ledger is still closing.
+export async function confirmedReceipt(hash) {
+  check(/^[a-f0-9]{64}$/.test(hash), 'Invalid Testnet transaction hash');
+  let r;
+  try {
+    r = await getReceipt(hash);
+  } catch {
+    // Horizon can still have the signed envelope when RPC is unavailable.
+  }
+  if (!r || r.status === 'NOT_FOUND') {
+    let h;
+    try {
+      h = await json(HZ + '/transactions/' + hash);
+    } catch {
+      throw Object.assign(
+        Error('Testnet transaction history is unavailable. Wait for settlement and try again.'),
+        { unavailable: true },
+      );
+    }
+    check(typeof h.successful === 'boolean', 'Missing Horizon transaction result');
+    r = {
+      status: h.successful ? 'SUCCESS' : 'FAILED',
+      txHash: h.hash,
+      ledger: h.ledger,
+      envelopeXdr: h.envelope_xdr,
+      resultXdr: h.result_xdr,
+      resultMetaXdr: h.result_meta_xdr,
+      createdAt: Date.parse(h.created_at) / 1000,
+    };
+  }
+  check(
+    r.txHash === hash &&
+      Number.isSafeInteger(r.ledger) &&
+      r.ledger > 0 &&
+      ['SUCCESS', 'FAILED'].includes(r.status),
+    'Testnet transaction reference or result differs',
+  );
+  const tx = TransactionBuilder.fromXDR(r.envelopeXdr, NET);
+  check(hex(tx.hash()) === hash, 'Testnet envelope hash mismatch');
+  return { ...r, tx };
+}
 export async function broadcast(encoded) {
   const tx = TransactionBuilder.fromXDR(encoded, NET),
     hash = hex(tx.hash());

@@ -6,6 +6,29 @@
 
 [SnapSplit](https://github.com/0xaasis/snapsplit) and [OrbitTab](https://github.com/gevakenzie7/orbittab) address group spending. CrewReturn focuses on what happens when a later return must follow a second set of contribution weights. The [invoice result](../checks/verdict.json) establishes that one published receiver implementation recognizes the actual payment. It says nothing about a specific seller's willingness to take stablecoins.
 
+## Which parts are documented?
+
+| Question | Published evidence | Limit |
+| --- | --- | --- |
+| Can one payment cover an invoice and a returnable deposit? | [Camcorder Weddings](https://camcorderweddings.com/en/how-to-faq-english/) requests a transfer covering the rental and a €350 refundable deposit. | This is a bank transfer for an equipment booking. It does not establish Stellar acceptance. |
+| Can overtime reduce a deposit? | [Allure’s Manhattan Studio](https://www.allure-studios.ca/manhattan-studio/) publishes a $100 one-hour rate, a separate $200 deposit and a $5 per minute overtime charge that can come out of the deposit. | Allure collects its deposit separately. The demo combines the payments and uses fictional amounts in test USDC. It makes no currency conversion. |
+| Do creative spaces accept USDC? | [The Freeme Space, Lagos, sections 2 and 5](https://www.thefreemespace.com/terms) lists USDC and a refundable caution fee subject to deductions. | Its listed networks are Solana and Ethereum. Its cancellation provisions specify bank refunds for crypto payments. It is **outside our current segment**. |
+| Can a deposit be too slow to return? | [Phanda Studios](https://www.phandastudios.com/rental-terms/) publishes camera deposits, late charges and a hold of up to seven business days after return and inspection. | Do not promise a fit unless the operator's entire refund cycle fits the remaining 110,000-ledger collection window. |
+
+[Try the overtime booking](https://creativesonchain.github.io/CrewReturn/#payment/2e6d851ea9ad662196ff34fc298c105c3db675aede81a9360bbe1ff88020702d). The illustrative invoice is 300. Rent shares of 65, 32 and 3 plus deposits of 40, 70 and 90 produce bills of 105, 102 and 93. Eight minutes of overtime costs 40. The crew receives 32, 56 and 72. Allocating by the invoice instead would give Chi only 49.60. These splits are invented for the demonstration. The example shows what the agreement changes.
+
+## Five-minute receiver check
+
+Give the operator only the [studio payment hash](https://stellar.expert/explorer/testnet/tx/2e6d851ea9ad662196ff34fc298c105c3db675aede81a9360bbe1ff88020702d). Have them open [Receipts](https://creativesonchain.github.io/CrewReturn/#receipts), choose **Find by payment**, paste the hash and open the studio statement. Ask them to reconcile the CSV against the transaction. Log whether they can identify the 300 payment, 160 refund and 140 net amount without counting the three incoming crew contributions. Ask where their own software would send the return and why.
+
+A prospective receiver needs all of the following.
+
+- Their checkout accepts Stellar USDC and one classic payment inside a four-operation transaction with a text memo.
+- Their studio can send the refund to the originating booking account using the required return memo before the collection deadline.
+- The crew already uses compatible accounts and expressly agrees to allocate deductions in proportion to deposits.
+
+The unresolved question is whether actual crews already meet those conditions and value separate deposit weights enough to sign twice. A successful protocol test cannot answer that question.
+
 ## Proposed trial
 
 **Status · No external trial has been recorded.** The initial segment is three-person crews already comfortable with Stellar USDC and a seller able to refund the originating account. A fiat-only studio is outside this first segment.

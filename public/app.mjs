@@ -1,5 +1,6 @@
 import { initial, validate, total, dues, crew, cents, decimal, inspect, check } from './network.mjs';
 import { start, session, share, swapDeposits } from './booking.mjs';
+import { comparison, signingLink, statement, studioCsv, overtime } from './statement.mjs';
 const root = document.querySelector('#app'),
   sheet = document.querySelector('#sheet'),
   live = document.querySelector('#announce');
@@ -101,18 +102,32 @@ try {
   archive = [];
 }
 let cases = {},
-  loadFailed = false;
-let busy = () => running || checking;
+  loadFailed = false,
+  loaded = false,
+  undo = null,
+  found = null,
+  findError = '',
+  finding = false;
+const published = 'https://creativesonchain.github.io/CrewReturn/';
+const paymentHash = (e) => e.tx.find((t) => t.id === 'booking').hash;
+const paymentURL = (e) => published + '#payment/' + paymentHash(e);
+const shortAmount = (v) => {
+  const value = units(v);
+  return value.includes('.') && value.split('.')[1].length === 1 ? value + '0' : value;
+};
+const busy = () => running;
 function store(s) {
   try {
     sessionStorage.setItem(cache, json(s));
   } catch {}
 }
-function download(data, filename) {
-  const u = URL.createObjectURL(new Blob([json(data)], { type: 'application/json' }));
+function download(data, filename, csv = false) {
+  const u = URL.createObjectURL(
+    new Blob([csv ? data : json(data)], { type: csv ? 'text/csv;charset=utf-8' : 'application/json' }),
+  );
   const a = document.createElement('a');
   a.href = u;
-  a.download = filename + '.json';
+  a.download = filename + (csv ? '.csv' : '.json');
   a.click();
   setTimeout(() => URL.revokeObjectURL(u), 3000);
 }
@@ -181,21 +196,37 @@ function dial() {
     '</div>'
   );
 }
+function gapNote(p) {
+  const { byDeposit, byBill, beneficiary: i, gap } = comparison(p);
+  if (gap === 0n) return 'Both splits give the same refund. <b>Compare</b>';
+  return (
+    esc(p.names[i]) +
+    ' gets <strong>' +
+    shortAmount(byDeposit[i]) +
+    '</strong> instead of ' +
+    shortAmount(byBill[i]) +
+    '. <b>Why?</b>'
+  );
+}
 function desk() {
   const p = plan,
     dep = total(p.deposits);
   return (
     '<div class="board"><section class="intro"><h1>One studio bill.<br><em>Separate refunds.</em></h1>' +
-    '<p>Split the cost of a shoot with your crew. If you cover half the deposit, you get half the refund.</p></section>' +
+    '<p>Pay for a shoot together. Each person gets their share of the deposit back, even if the organizer goes offline.</p></section>' +
     '<section class="left"><div class="table-head"><h2>Who pays what <small>USDC</small></h2><button class="edit" data-act="edit" ' +
     (current ? 'disabled' : '') +
     '>' +
     icon('pen', 16) +
     ' Edit split</button></div>' +
     memberTable(p) +
-    '<button class="show why" data-act="example">' +
-    icon('info', 17) +
-    ' Why split the refund by deposit?</button></section>' +
+    '<div class="desk-tools">' +
+    (current
+      ? ''
+      : '<button class="show" data-act="overtime">' +
+        icon('receipt', 17) +
+        ' Try an overtime charge</button>') +
+    '<button class="show" data-act="example">Compare refund splits</button></div></section>' +
     '<section class="paper" aria-label="Refund preview"><div class="panel"><div class="camera" aria-hidden="true"></div><h2>Deposit refund</h2><div id="dial">' +
     dial() +
     '</div>' +
@@ -206,7 +237,9 @@ function desk() {
     '" step="1" value="' +
     p.refund +
     '">' +
-    '<div class="limits"><span>0.01</span><span>' +
+    '<div class="limits"><span>0.01</span><button data-act="reset" id="restore" ' +
+    (current ? 'disabled' : '') +
+    '>Restore example</button><span>' +
     num(dep) +
     ' USDC</span></div></div>' +
     '<div class="body"><div class="return-title"><h2>Who gets what <small>USDC</small></h2><button class="mobile-edit" data-act="edit" ' +
@@ -216,22 +249,30 @@ function desk() {
     ' Edit split</button></div>' +
     '<div id="chart" aria-live="polite" aria-atomic="true">' +
     chart(p) +
+    '</div><div class="tip"><button data-act="example" id="difference">' +
+    gapNote(p) +
+    '</button>' +
+    (undo && !current ? '<button class="show" data-act="undo">Undo swap</button>' : '') +
     '</div><button data-act="' +
     (current ? 'resume' : 'launch') +
     '" class="action">' +
     (current ? (running ? 'View progress' : 'Resume booking') : 'Test a booking') +
     arrow +
     '</button>' +
-    '<div class="subline">No wallet needed</div></div></section></div>'
+    '<div class="subline">No wallet needed <span>·</span> <a data-act="sample" href="#receipts">See a completed booking</a></div></div></section></div>'
   );
 }
 function updateDial() {
+  document.querySelector('.invite').href = signingLink(plan);
   const r = $('#refund');
   if (!r) return;
   r.style.setProperty('--progress', ((plan.refund - 1) / (total(plan.deposits) - 1)) * 100 + '%');
   r.setAttribute('aria-valuetext', num(plan.refund) + ' USDC');
   $('#dial').innerHTML = dial();
   $('#chart').innerHTML = chart(plan);
+  $('#difference').innerHTML = gapNote(plan);
+  $('#restore').style.visibility =
+    current || JSON.stringify(plan) === JSON.stringify(initial()) ? 'hidden' : 'visible';
 }
 function dialog(content) {
   sheet.innerHTML = '<button class="close" aria-label="Close" data-act="close">×</button>' + content;
@@ -285,6 +326,18 @@ sheet.addEventListener('submit', (ev) => {
     checkFile();
     return;
   }
+  if (ev.target.id === 'find-form') {
+    const input = sheet.querySelector('#payment-id');
+    const hash = input.value.trim().toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(hash)) {
+      sheet.querySelector('.error').textContent = 'Enter the 64-character hash of the studio payment.';
+      return;
+    }
+    sheet.close();
+    if (location.hash === '#payment/' + hash) findPayment(hash);
+    else location.hash = 'payment/' + hash;
+    return;
+  }
   const d = new FormData(ev.target);
   const get = (k) => Math.round(Number(d.get(k)) * 100);
   try {
@@ -294,12 +347,39 @@ sheet.addEventListener('submit', (ev) => {
       deposits: crew.map((_, i) => get('deposits' + i)),
       refund: get('refund'),
     });
+    undo = null;
     sheet.close();
     render();
   } catch (e) {
     sheet.querySelector('.error').textContent = e.message;
   }
 });
+function overtimeExample() {
+  if (current) return;
+  dialog(`<h2 id="dialog-title">The shoot ran over</h2>
+  <p>Try a one-hour shoot with a 100 USDC fee and a 200 USDC deposit. The crew agreed to share overtime costs in proportion to their deposits.</p>
+  <label class="refundfield">Extra minutes <input id="minutes" value="8" type="number" min="0" max="39" step="1" required></label>
+  <div class="slip" id="overtime-totals" aria-live="polite"></div>
+  <p class="fine">Modeled on <a class="inklink" href="https://www.allure-studios.ca/manhattan-studio/" target="_blank" rel="noopener noreferrer">Allure’s published rates ↗</a>. This example uses test USDC, a fictional crew and one invoice. Allure collects the deposit separately and has no affiliation with CrewReturn.</p>
+  <button class="action" data-act="apply-overtime">Use this split ${arrow}</button><button class="show" data-act="close">Keep current booking</button>`);
+  const input = sheet.querySelector('#minutes');
+  const preview = () => {
+    const ok = input.validity.valid;
+    sheet.querySelector('[data-act="apply-overtime"]').disabled = !ok;
+    const mins = Number(input.value);
+    sheet.querySelector('#overtime-totals').innerHTML = ok
+      ? '<div><span>' +
+        mins +
+        ' min × 5 USDC</span><b>' +
+        num(mins * 500) +
+        ' USDC</b></div><div><span>Deposit returned</span><b>' +
+        money(overtime(mins).refund) +
+        '</b></div>'
+      : 'Enter 0 to 39 whole minutes to leave a positive return.';
+  };
+  input.addEventListener('input', preview);
+  preview();
+}
 function compare() {
   const swapped = current ? null : swapDeposits(plan);
   const fair = amounts(plan),
@@ -322,7 +402,7 @@ function compare() {
       '</div>' +
       '<p>Both columns add up to ' +
       num(plan.refund) +
-      ' USDC. We use the deposit split you agreed on before paying.</p>' +
+      ' USDC. You agree on the deposit split before paying. The last person gets any rounding remainder.</p>' +
       (swapped
         ? '<p>Swap the first and last deposits without changing anyone’s total. ' +
           esc(plan.names[0]) +
@@ -404,11 +484,16 @@ function launch() {
       '</b></div><div><span>Amount returned</span><b>' +
       money(plan.refund) +
       '</b></div></div>' +
-      '<p>First we’ll try paying one cent short to show that nobody gets charged. Then we’ll add the cent, pay the studio and send each person their refund.</p>' +
+      '<p>We’ll try paying one cent short. No USDC moves on that attempt, though a network fee applies. Then we’ll add the cent, pay the studio and return each share.</p>' +
       '<p class="fine">Keep this tab open for about two minutes. Test account addresses, amounts and the booking reference are public.</p>' +
       '<button class="action" data-act="start">Start test booking ' +
       arrow +
-      '</button><a class="show" href="./crew.html">Sign with three devices instead ↗</a>',
+      '</button><a class="show" href="' +
+      signingLink(plan) +
+      '">Sign this split with three devices ↗</a>' +
+      (plan.names.join() === initial().names.join()
+        ? ''
+        : '<p class="fine">The signing page uses Ada, Ben and Chi in this order. Only the amounts carry over.</p>'),
   );
 }
 const labels = {
@@ -420,7 +505,7 @@ const labels = {
   deploy: 'Activate the refund contract',
   reserve: 'Add funds for network fees',
   register: 'Confirm deposit shares',
-  short: 'One cent short · no money moved',
+  short: 'One cent short · no USDC moved',
   topup: 'Add the missing cent',
   booking: 'Pay the studio',
   refund: 'Receive the studio refund',
@@ -439,12 +524,12 @@ const steps = [
   ],
   [
     'Test a short payment',
-    'One person is 0.01 USDC short. Nobody pays until the full amount is ready.',
+    'One person is 0.01 USDC short. The invoice fails without moving any USDC.',
     ['short'],
   ],
   [
     'Pay the studio',
-    'Adding the missing cent and paying the studio in one transaction.',
+    'We add the missing cent first. Then all four payments settle together.',
     ['topup', 'booking'],
   ],
   ['Return the deposit', 'The studio sends back the unused part of the deposit.', ['refund', 'sweep']],
@@ -570,7 +655,9 @@ function progress() {
     '</ol>' +
     (fail ? '<p role="alert" class="warning">' + esc(fail) + '</p>' : '') +
     (running
-      ? '<p class="running"><i></i> Keep this tab open while the booking finishes.</p>'
+      ? '<p class="running" role="status"><i></i> ' +
+        esc(labels[job] || 'Waiting for Stellar') +
+        '…</p><p class="fine">Keep this tab open. You can check a <a class="inklink" data-act="sample" href="#receipts">completed example</a> while you wait.</p>'
       : '<div class="buttons"><button data-act="retry" class="action">Resume booking ' +
         arrow +
         '</button><button class="edit" data-act="discard">Start over</button></div>') +
@@ -629,8 +716,10 @@ async function run() {
     try {
       sessionStorage.removeItem(cache);
     } catch {}
-    active = e.memo;
-    verified = null;
+    if (page() === 'run' || !location.hash.startsWith('#payment/')) {
+      active = e.memo;
+      verified = null;
+    }
     current = null;
     live.textContent = 'Settlement confirmed.';
     if (page() === 'run') go('receipts');
@@ -643,7 +732,24 @@ async function run() {
   }
 }
 function list() {
-  return { ...cases, ...Object.fromEntries(archive.map((e) => [e.memo, e])) };
+  return {
+    ...cases,
+    ...Object.fromEntries(archive.map((e) => [e.memo, e])),
+    ...(found ? { found } : {}),
+  };
+}
+function verifiedCollector(receipt, report) {
+  if (!report?.ok || !report.settlement?.collector) return '';
+  const { collector, payoutSources } = report.settlement;
+  const index = crew.findIndex((k) => receipt.accounts[k] === collector);
+  if (index < 0 || payoutSources.length !== 3 || !payoutSources.every((k) => k === collector)) return '';
+  return (
+    '<p><b>Who released the refund?</b>' +
+    esc(receipt.plan.names[index]) +
+    '’s account submitted collection and all three payouts. ' +
+    out('View account', explorer + 'account/' + collector) +
+    '</p>'
+  );
 }
 function checks() {
   if (checking)
@@ -662,16 +768,25 @@ function checks() {
     icon('down', 17) +
     '</summary>' +
     verified.checks.map((c) => '<p><b>' + esc(c.label) + '</b>' + esc(c.detail) + '</p>').join('') +
+    verifiedCollector(list()[active], verified) +
     (verified.ok
       ? '<small>Verified at ledger ' + Number(verified.ledger).toLocaleString('en-US') + '</small>'
       : '') +
-    '</details>'
+    '</details>' +
+    (verified.ok && verified.settlement
+      ? '<button class="studio-action" data-act="studio">' +
+        icon('receipt', 18) +
+        ' View studio statement ' +
+        arrow +
+        '</button>'
+      : '')
   );
 }
 async function verifyNow() {
-  if (checking) return;
+  if (checking || finding) return;
   const e = list()[active],
-    key = active;
+    key = active,
+    pass = lookupVersion;
   checking = true;
   step = '';
   render();
@@ -681,8 +796,9 @@ async function verifyNow() {
       step = n + ' / ' + t;
       if ($('#verify')) $('#verify').innerHTML = checks();
     });
-    if (key === active) verified = result;
+    if (key === active && pass === lookupVersion) verified = result;
   } catch (error) {
+    if (key !== active || pass !== lookupVersion) return;
     verified = {
       ok: false,
       unavailable: true,
@@ -690,24 +806,110 @@ async function verifyNow() {
     };
   } finally {
     checking = false;
-    render();
+    if (page() === 'receipts') render();
   }
+}
+function showSearch() {
+  const sample = cases.crew
+    ? paymentHash(cases.crew)
+    : '9f000d11173d710fe40f2d2b78053d200e80b2a30b93f3fa28f44195a9d22d9b';
+  dialog(`<h2 id="dialog-title">Find a booking</h2>
+    <p>Enter the transaction hash of the payment the studio received. We’ll rebuild the split from Stellar and check the payouts. No receipt file or organizer needed.</p>
+    <form id="find-form"><label class="box">Studio payment hash<input id="payment-id" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="64 characters" required></label>
+    <p role="alert" class="error"></p>
+    <button class="action" type="submit">Find and verify ${arrow}</button>
+    <button type="button" class="show" data-act="example-lookup" data-id="${esc(sample)}">Use a completed group payment</button></form>
+    <p class="fine">Only settled CrewReturn bookings on Stellar Testnet with accessible history are supported.</p>`);
+}
+let lookupVersion = 0;
+async function findPayment(hash) {
+  const version = ++lookupVersion;
+  finding = true;
+  findError = '';
+  verified = null;
+  render();
+  try {
+    if (!/^[a-f0-9]{64}$/.test(hash)) throw Error('Use the 64-character hash of the studio payment.');
+    const { lookupReceipt } = await import('./lookup.mjs');
+    const { receipt, verdict } = await lookupReceipt(hash);
+    if (version !== lookupVersion) return;
+    if (!verdict.ok) throw Error('This booking did not pass all the checks.');
+    found = receipt;
+    active = 'found';
+    verified = verdict;
+  } catch (error) {
+    if (version === lookupVersion)
+      findError = error.unavailable
+        ? 'Payment history is unavailable. Try again later or open an example.'
+        : String(error.message).slice(0, 200);
+  } finally {
+    if (version === lookupVersion) {
+      finding = false;
+      render();
+    }
+  }
+}
+function shareReceipt(e) {
+  const url = paymentURL(e);
+  dialog(`<h2 id="dialog-title">Share this receipt</h2>
+ <p>Anyone with this link can check the booking on Stellar Testnet. It contains only the public studio payment hash. Each device looks up the amounts again.</p>
+ <label class="box">Receipt link<input readonly id="share-url" value="${esc(url)}"></label>
+ <button class="action" data-act="copy-url">Copy link</button>
+ <a class="show" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open receipt in a new tab ↗</a>
+ <p class="fine">The link needs live transaction history. Save the receipt file to keep a copy.</p>`);
+}
+function studio(e) {
+  const report = verified;
+  const { invoice, refunds, returned, retained } = statement(e, report);
+  const posted = (label, entry, sign = '') =>
+    '<div><span class="inklink">' +
+    out(label, txurl(entry.hash)) +
+    '</span><b>' +
+    sign +
+    money(entry.amount) +
+    '</b></div>';
+  dialog(`<h2 id="dialog-title">Studio statement</h2>
+ <p>One invoice, paid in full. The three contributions went to the booking account. Only its final transfer went to the studio.</p>
+ <div class="slip"><div><span>Invoice memo</span><b>${esc(invoice.memo)}</b></div>
+ ${posted('Studio payment', invoice)}
+ ${refunds.map((t, i) => posted(refunds.length > 1 ? 'Refund ' + (i + 1) : 'Refund', t, '−')).join('')}
+ <div><span>Net received</span><b>${money(retained)}</b></div></div>
+ <p>The studio returned ${num(returned)} USDC to the original booking account. The crew received all of that return.</p>
+ <p class="fine">Booking account · ${out(short(invoice.from), explorer + 'account/' + invoice.from)}<br>Studio account · ${out(short(invoice.to), explorer + 'account/' + invoice.to)}<br>Testnet activity checked at ledger ${Number(verified.ledger).toLocaleString('en-US')}.</p>
+ <button class="action" data-act="csv">${icon('download', 18)} Download statement CSV</button><button class="show" data-act="share">Share receipt link</button>`);
+  sheet.querySelector('[data-act="csv"]').onclick = () =>
+    download(studioCsv(e, report), 'Studio-' + e.memo, true);
 }
 function proof() {
   const choices = list(),
     e = choices[active];
-  if (!e)
+  const retry = loadFailed
+    ? '<p class="note">Some examples are unavailable. <button class="show" data-act="reload">Try again</button></p>'
+    : '';
+  if (finding || findError || !e)
     return (
-      '<p>' +
-      (loadFailed
-        ? 'Couldn’t load the examples. Try the portable version or start the included server.'
-        : 'Loading receipts…') +
-      '</p>'
+      '<section class="receipts narrow"><h1>Booking receipt</h1><div class="work">' +
+      (finding
+        ? '<p class="running" role="status"><i></i> Looking up the payment on Stellar…</p>'
+        : findError
+          ? '<p class="warning" role="alert">' +
+            esc(findError) +
+            '</p><button class="show" data-act="lookup">Try another payment</button>'
+          : !loaded
+            ? '<p>Loading receipts…</p>'
+            : retry) +
+      '<div class="desk-tools"><button class="show" data-act="sample">Browse examples</button><button class="show" data-act="open-file">Verify a saved receipt</button></div></div></section>'
     );
   const p = e.plan,
     deposit = total(p.deposits),
     deducted = deposit - p.refund;
-  const opts = { pilot: 'Single refund', split: 'Two installments', crew: 'Separate signatures' };
+  const opts = {
+    pilot: 'Single refund',
+    split: 'Two installments',
+    crew: 'Separate signatures',
+    overtime: 'Eight minutes overtime',
+    found: 'From Stellar · ' + (found?.memo?.slice(-4) || ''),
+  };
   const names = Object.keys(choices)
     .map(
       (k) =>
@@ -723,25 +925,35 @@ function proof() {
   const returns = amounts(p);
   const shortfall = e.tx.some((t) => t.id === 'short');
   const billing =
-    active === 'split'
-      ? 'The studio sent 9 USDC, then 15 USDC. Each person got the same total as they would from one refund.'
-      : active === 'crew'
-        ? 'Chi released all three payouts without another signature from the host. This example used three separate test keys.'
-        : active === 'pilot'
-          ? 'Chi covered half the deposit and received half the refund, even though she paid the smallest bill.'
-          : 'Each person received a share of the refund based on their deposit.';
-  const status = archive.includes(e) ? 'Your test booking' : 'Example booking';
+    active === 'found'
+      ? 'These are the returns recorded so far. Ada, Ben and Chi stand for the three accounts in payment order. Names aren’t stored on Stellar.'
+      : active === 'split'
+        ? 'The studio sent 9 USDC, then 15 USDC. Each person got the same total as they would from one refund.'
+        : active === 'overtime'
+          ? 'Eight extra minutes cost 40 USDC. Three separate signers approved the split in an automated Testnet trial. Chi released all three shares.'
+          : active === 'crew'
+            ? 'The host closed the booking after the refund. Chi then released all three shares. One tester used three separate browser sessions.'
+            : active === 'pilot'
+              ? 'Chi covered half the deposit and received half the refund, even though she paid the smallest bill.'
+              : 'Each person received a share of the refund based on their deposit.';
+  const status = archive.includes(e)
+    ? 'Your test booking'
+    : active === 'found'
+      ? 'From Stellar'
+      : 'Example booking';
   return (
-    '<section class="receipts"><div class="proof-head"><h1>Booking receipt</h1><label class="choose"><select id="pick" aria-label="Choose a receipt" ' +
+    '<section class="receipts"><div class="proof-head"><h1>Booking receipt</h1><div class="receipt-tools"><button class="show" data-act="lookup">Find by payment</button><label class="choose"><select id="pick" aria-label="Choose a receipt" ' +
     (checking ? 'disabled' : '') +
     '>' +
     names +
     '</select>' +
     icon('down', 16) +
-    '</label></div>' +
+    '</label></div></div>' +
+    retry +
     '<div class="receipt-grid"><div class="summary-card"><div class="back-total"><div>' +
     icon('return', 21) +
-    'Refund paid</div><strong>' +
+    (active === 'found' ? 'Refunds so far' : 'Refund paid') +
+    '</div><strong>' +
     money(p.refund) +
     '</strong></div>' +
     '<div class="payouts">' +
@@ -783,10 +995,12 @@ function proof() {
     '</div><div class="math"><b>' +
     num(deposit) +
     ' USDC deposit</b><p>' +
-    (deducted
-      ? 'The studio deducted ' + num(deducted) + ' USDC and sent back ' + num(p.refund) + ' USDC.'
-      : 'The studio returned the full deposit.') +
-    ' The studio kept ' +
+    (active === 'found'
+      ? 'The studio returned ' + num(p.refund) + ' USDC as of this check.'
+      : deducted
+        ? 'The studio deducted ' + num(deducted) + ' USDC and sent back ' + num(p.refund) + ' USDC.'
+        : 'The studio returned the full deposit.') +
+    (active === 'found' ? ' The studio balance was ' : ' The studio kept ') +
     num(price(p) - p.refund) +
     ' USDC including the rental fee.</p></div>' +
     '<h2 class="history-title">Payment history</h2>' +
@@ -803,7 +1017,7 @@ function proof() {
     ' · ' +
     esc(e.memo) +
     '</p><p>This booking used disposable accounts and a simulated studio. The payments were made with test USDC. A network reset may make live checks unavailable.</p>' +
-    (active === 'pilot'
+    (active === 'pilot' && invoice
       ? '<p>' +
         out('Quittance’s invoice verifier', invoice.verifier) +
         ' accepted the payment in a local compatibility test.</p>'
@@ -816,9 +1030,9 @@ function proof() {
     out('Booking account', explorer + 'account/' + e.accounts.group) +
     out('Studio payment', txurl(e.tx.find((t) => t.id === 'booking').hash)) +
     '</p></div></details>' +
-    '<button class="show file-button" data-act="open-file">' +
+    '<div class="receipt-links"><button class="show file-button" data-act="share">Share receipt link</button><button class="show file-button" data-act="open-file">' +
     icon('upload', 17) +
-    ' Verify a saved receipt</button></aside></div></section>'
+    ' Verify a saved receipt</button></div></aside></div></section>'
   );
 }
 function guide() {
@@ -871,6 +1085,9 @@ function guide() {
     '<details><summary>Who can release the refund?' +
     icon('down') +
     '</summary><p>Anyone can submit the payout once the money comes back. A Stellar smart contract limits what it can collect and sends only to the agreed accounts. It reads the account balance. An unrelated transfer could use up part of the limit. The receipt verifier checks the studio payment separately.</p><p>The collection window lasts 110,000 ledgers. Late or excess funds can require all three keys. Each recipient needs an open USDC trustline.</p></details>' +
+    '<details><summary>Can the studio check a payment without the organizer?' +
+    icon('down') +
+    '</summary><p>Open Receipts and choose Find by payment. Paste the hash of the studio payment after the refund has settled. CrewReturn reconstructs the booking from Stellar and checks the transfers and remaining claims. The studio can download a CSV of its own incoming payment and outgoing returns. This requires available transaction history.</p></details>' +
     '<details><summary>What gets saved?' +
     icon('down') +
     '</summary><p>Use fictional names. The network records test amounts, account addresses and a booking reference. Names stay in the local receipt. The solo demo saves up to eight receipts on this device. Temporary keys stay in the tab until completion. The separate signing flow keeps its keys in each browser until reset.</p></details>' +
@@ -880,10 +1097,16 @@ function guide() {
     out('SkyLight Studio', 'https://slstudio.ae/blog/shared-studio-booking-split-cost-dubai/') +
     ' describes shared rentals billed to one person. ' +
     out('Èka Studios', 'https://www.ekastudios.cc/faq.php') +
-    ' explains how a caution fee can cover damage or overtime. Neither studio participated in this demo.</p></details></div></section>'
+    ' explains how a caution fee can cover damage or overtime. Neither studio participated in this demo.</p></details>' +
+    '<details><summary>Would this work for my studio?' +
+    icon('down') +
+    '</summary><p>The studio would need to accept Stellar USDC, recognize a payment inside a four-operation transaction and return funds to the original booking account before the allowance expires. A card-only or bank-only refund requires a different route. Try the ' +
+    out('studio trial', 'https://github.com/CreativesOnchain/CrewReturn/blob/main/docs/field-trial.md') +
+    ' with fictional details.</p></details></div></section>'
   );
 }
-const page = () => location.hash.slice(1) || 'booking';
+const page = () =>
+  location.hash.startsWith('#payment/') ? 'receipts' : location.hash.slice(1) || 'booking';
 function go(name) {
   location.hash = name;
   render();
@@ -934,10 +1157,67 @@ document.addEventListener('click', (ev) => {
   const act = ev.target.closest('[data-act]')?.dataset.act;
   if (!act) return;
   switch (act) {
+    case 'sample':
+      ev.preventDefault();
+      active = cases.crew ? 'crew' : Object.keys(list())[0] || 'pilot';
+      findError = '';
+      verified = null;
+      if (!list()[active] && loaded) loadSamples();
+      go('receipts');
+      break;
+    case 'overtime':
+      overtimeExample();
+      break;
+    case 'apply-overtime':
+      plan = overtime(Number(sheet.querySelector('#minutes').value));
+      undo = null;
+      sheet.close();
+      render();
+      $('#difference')?.focus({ preventScroll: true });
+      break;
+    case 'reload':
+      loadSamples();
+      break;
+    case 'lookup':
+      showSearch();
+      break;
+    case 'example-lookup': {
+      const field = sheet.querySelector('#payment-id');
+      field.value = ev.target.closest('[data-id]').dataset.id;
+      field.focus();
+      field.select();
+      break;
+    }
+    case 'studio':
+      if (verified?.ok) studio(list()[active]);
+      break;
+    case 'share':
+      shareReceipt(list()[active]);
+      break;
+    case 'copy-url': {
+      const field = sheet.querySelector('#share-url'),
+        button = ev.target.closest('button');
+      field.select();
+      navigator.clipboard?.writeText(field.value).then(
+        () => (button.textContent = 'Link copied'),
+        () => (button.textContent = 'Select and copy the link above'),
+      );
+      break;
+    }
+    case 'undo':
+      if (undo && !current) {
+        plan = { ...undo, refund: plan.refund };
+        undo = null;
+        render();
+        $('#difference').focus();
+      }
+      break;
     case 'edit':
       if (!current) edit();
       break;
     case 'reset':
+      if (current) return;
+      undo = null;
       plan = initial();
       sheet.close();
       render();
@@ -949,9 +1229,13 @@ document.addEventListener('click', (ev) => {
       compare();
       break;
     case 'swap':
-      if (!current) plan = swapDeposits(plan) ?? plan;
+      if (!current) {
+        undo = plan;
+        plan = swapDeposits(plan) ?? plan;
+      }
       sheet.close();
       render();
+      $('#difference')?.focus();
       live.textContent = 'The deposits changed. Everyone’s total stayed the same.';
       break;
     case 'open-file':
@@ -966,6 +1250,7 @@ document.addEventListener('click', (ev) => {
     case 'start':
       if (busy() || current) return;
       sheet.close();
+      undo = null;
       current = start(structuredClone(plan), CONTRACT);
       current.receipt.wasmHash = WASM;
       store(current);
@@ -1005,25 +1290,53 @@ root.addEventListener('change', (ev) => {
   if (ev.target.id === 'pick') {
     active = ev.target.value;
     verified = null;
+    if (location.hash.startsWith('#payment/') && active !== 'found') location.hash = 'receipts';
     render();
   }
 });
-window.addEventListener('hashchange', () => {
+function route() {
   sheet.close();
-  render();
+  if (location.hash.startsWith('#payment/')) findPayment(location.hash.slice(9));
+  else {
+    if (finding) lookupVersion++;
+    finding = false;
+    findError = '';
+    render();
+  }
   window.scrollTo(0, 0);
   root.focus({ preventScroll: true });
-});
+}
+window.addEventListener('hashchange', route);
 let invoice;
-const getFile = async (key) =>
-  globalThis.CR_ARCHIVE?.[key] || (await (await fetch('./proof/' + key + '.json')).json());
-render();
-try {
-  const [one, two, three, info] = await Promise.all(['pilot', 'split', 'crew', 'invoice'].map(getFile));
-  invoice = info;
-  cases = { pilot: one, split: two, crew: three };
-  if (page() === 'receipts') render();
-} catch {
-  loadFailed = true;
+async function getFile(key) {
+  if (globalThis.CR_ARCHIVE?.[key]) return globalThis.CR_ARCHIVE[key];
+  const res = await fetch('./proof/' + key + '.json', { signal: AbortSignal.timeout(12000) });
+  if (!res.ok) throw Error('Example unavailable');
+  return res.json();
+}
+async function loadSamples() {
+  loaded = false;
+  const samples = ['pilot', 'split', 'browser', 'overtime', 'invoice'];
+  const results = await Promise.allSettled(samples.map(getFile));
+  for (const [i, r] of results.entries()) {
+    if (r.status !== 'fulfilled') continue;
+    if (samples[i] === 'invoice') {
+      invoice = r.value;
+      continue;
+    }
+    const e = r.value;
+    try {
+      validate(e.plan);
+      if (e.network === 'TESTNET' && /^[0-9a-f]{64}$/.test(paymentHash(e)))
+        cases[i === 2 ? 'crew' : samples[i]] = e;
+    } catch {
+      /* Keep other receipts usable when an example is missing. */
+    }
+  }
+  loaded = true;
+  loadFailed = Object.keys(cases).length < 4;
+  if (!list()[active]) active = Object.keys(list())[0] || 'pilot';
   if (page() === 'receipts') render();
 }
+route();
+loadSamples();

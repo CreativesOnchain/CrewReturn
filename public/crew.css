@@ -336,6 +336,9 @@ tbody th {
   font-weight: 470;
   font-size: 12px;
 }
+.wide th:last-child {
+  width: 25%;
+}
 tfoot > tr > * {
   background: #f6f6f8;
   padding-block: 11px;
@@ -518,5 +521,52 @@ footer p {
   td,
   th {
     padding-inline: 2px;
+  }
+}
+/* A refund can use all seven decimal places on Stellar. Keep each amount
+   together and repeat its heading when five columns no longer fit. */
+@media (max-width: 760px) {
+  table.wide,
+  .wide tbody,
+  .wide tfoot {
+    display: block;
+  }
+  .wide thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .wide tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 11px 14px;
+    margin-top: 6px;
+    gap: 8px 12px;
+    background: #f6f6f8;
+    border-radius: 13px;
+  }
+  .wide tr.active {
+    background: #f4f3ff;
+  }
+  .wide th {
+    grid-column: 1 / -1;
+  }
+  .wide th span {
+    display: inline;
+  }
+  .wide td,
+  .wide th {
+    padding: 0;
+    text-align: left;
+    font-size: 14px;
+  }
+  .wide td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--fade);
+    font-size: 12px;
+    font-weight: 500;
   }
 }

@@ -2,7 +2,7 @@
 
 [Open the three-device booking](https://creativesonchain.github.io/CrewReturn/crew.html) or start the [local version](http://127.0.0.1:4187/crew.html). Use three separate browser profiles or devices. Ordinary tabs in one profile share local storage and cannot represent independent people. The site has no signing backend or automated message delivery. Copy each public packet or download its text file and pass it to the other participants.
 
-All assets are valueless Stellar Testnet assets. The demo fixes the participants, invoice and return amounts to make each signature easy to review. No wallet connection or existing seed phrase is needed. The host operates Ada's role, funds the demo via Friendbot and simulates the studio.
+All assets are valueless Stellar Testnet assets. To apply custom amounts, open [the main booking](https://creativesonchain.github.io/CrewReturn/), edit the split and select **Sign as a crew**. The link includes only rent, deposits and the simulated return. Other people with the link can see these amounts. Ada, Ben and Chi identify the three positions regardless of any local names. Confirm the amounts before signing. Share the same link with both guests. For a custom split the setup transaction includes a hash of the monetary terms, and the second request must preserve them. These steps use the default numbers. No wallet connection or existing seed phrase is needed. The host operates Ada's role, funds the demo via Friendbot and simulates the studio.
 
 ## The two requests
 
@@ -17,6 +17,8 @@ If someone else finishes the payouts while your tab is closed, reopen the page o
 Each request lasts one hour. Replies cover exact transaction hashes and can be submitted only for the approved Testnet envelopes. Replacing a request requires new guest replies. A lost signing profile, changed sequence or expired partially completed round may require a new demonstration. Never clear local storage mid-booking. The **Reset this device** control deletes this page's disposable local state. It cannot reverse an on-chain payment.
 
 ## Evidence and repeatability
+
+The [browser trial](judge.md#live-deployment-test) used a hosted organizer and two guest sessions with isolated browser storage. The [custom overtime payment](https://creativesonchain.github.io/CrewReturn/#payment/2e6d851ea9ad662196ff34fc298c105c3db675aede81a9360bbe1ff88020702d) used three separate signer states in Node. To repeat it, install the development dependencies and run `node scripts/overtime.mjs`. It uses fresh Testnet accounts, compares the downloaded receipt data with an independent lookup by hash and checks the studio's net amount.
 
 The [recorded receipt](../public/proof/crew.json) comes from a Node integration test with separate in-memory participant states and actual Stellar Testnet transactions. It demonstrates signature separation without claiming a study with external participants. The test used no shared participant key and exercised the same protocol as the browser.
 

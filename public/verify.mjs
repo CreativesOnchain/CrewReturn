@@ -10,7 +10,7 @@ import {
   network,
   inspect,
   request,
-  getReceipt,
+  confirmedReceipt,
   hex,
   json,
   check,
@@ -97,7 +97,7 @@ export function validateReceipt(e) {
   );
   for (const t of e.tx) {
     check(
-      /^[a-f0-9]{64}$/.test(t.hash) && Number.isSafeInteger(t.ledger),
+      /^[a-f0-9]{64}$/.test(t.hash) && Number.isSafeInteger(t.ledger) && t.ledger > 0,
       'Invalid transaction hash or ledger',
     );
     check(t.status === (t.id === 'short' ? 'FAILED' : 'SUCCESS'), 'Incorrect stage result');
@@ -115,12 +115,24 @@ export function validateReceipt(e) {
   const parts = ids.includes('refund-1') ? ['-1', '-2'] : [''];
   for (const part of parts) {
     required.push('refund' + part, 'sweep' + part);
-    for (let i = 0; i < 3; i++) if (ids.includes('pay' + i + part)) required.push('pay' + i + part);
+    // A recipient may retry after the others. Preserve the supplied order
+    // within each sweep. checkReturns checks every recipient and amount.
+    const payouts = [0, 1, 2].map((i) => 'pay' + i + part);
+    required.push(...ids.filter((id) => payouts.includes(id)));
   }
   check(
     ids.length === required.length && required.every((id, i) => ids[i] === id),
     'Incomplete or reordered payment history',
   );
+  // Each declared ledger is matched to the live envelope before we accept
+  // the receipt. Payouts can share a ledger or arrive in any index order.
+  let latest = 0,
+    swept = 0;
+  for (const { id, ledger } of e.tx) {
+    check(ledger >= (id.startsWith('pay') ? swept : latest), 'Transactions out of sequence');
+    if (id.startsWith('sweep')) swept = ledger;
+    latest = Math.max(latest, ledger);
+  }
   return parts;
 }
 
@@ -159,28 +171,10 @@ export function verifyState(e, state) {
 }
 
 async function envelope(t) {
-  let r = await read(getReceipt(t.hash));
-  if (r.status === 'NOT_FOUND') {
-    // Horizon may retain a transaction after RPC has pruned its metadata.
-    const h = await read(json(HZ + '/transactions/' + t.hash));
-    r = {
-      status: h.successful ? 'SUCCESS' : 'FAILED',
-      txHash: h.hash,
-      ledger: h.ledger,
-      envelopeXdr: h.envelope_xdr,
-      resultXdr: h.result_xdr,
-      resultMetaXdr: h.result_meta_xdr,
-      createdAt: Date.parse(h.created_at) / 1000,
-    };
-  }
-  check(
-    r.status === t.status && r.txHash === t.hash && r.ledger === t.ledger,
-    t.id + ' ledger or result differs',
-  );
+  const { tx, ...r } = await confirmedReceipt(t.hash);
+  check(r.status === t.status && r.ledger === t.ledger, t.id + ' ledger or result differs');
   if (t.resultXdr) equal(r.resultXdr, t.resultXdr, t.id + ' result XDR differs');
   if (t.at) equal(new Date(r.createdAt * 1000).toISOString(), t.at, t.id + ' ledger time differs');
-  const tx = S.TransactionBuilder.fromXDR(r.envelopeXdr, NET);
-  equal(hex(tx.hash()), t.hash, t.id + ' envelope hash mismatch');
   return { tx, r };
 }
 
@@ -380,6 +374,39 @@ async function balances(e) {
   return data.latestLedger;
 }
 
+// Read the amounts and fee payers from the checked envelopes. RPC replies
+// finish concurrently, so use receipt order rather than object insertion order.
+function settlement(stages, records) {
+  const transfer = ({ tx, r }, i) => {
+    const units = BigInt(tx.operations[i].amount.replace('.', ''));
+    check(units % cents(1) === 0n, 'Expected a whole-cent studio payment');
+    return { amount: Number(units / cents(1)), hash: r.txHash, ledger: r.ledger };
+  };
+  const booking = records.booking.tx;
+  const payment = booking.operations[3];
+  const invoice = {
+    ...transfer(records.booking, 3),
+    memo: new TextDecoder().decode(booking.memo.value),
+    from: payment.source || booking.source,
+    to: payment.destination,
+  };
+  const collectors = new Set(),
+    payoutSources = [],
+    refunds = [];
+  for (const { id } of stages) {
+    const entry = records[id];
+    if (id.startsWith('sweep')) collectors.add(entry.tx.source);
+    if (id.startsWith('pay')) payoutSources.push(entry.tx.source);
+    if (id.startsWith('refund')) refunds.push(transfer(entry, 0));
+  }
+  return {
+    collector: collectors.size === 1 ? [...collectors][0] : null,
+    payoutSources,
+    invoice,
+    refunds,
+  };
+}
+
 export async function verify(e, progress = () => {}) {
   const checks = [];
   let ledger = 0,
@@ -402,9 +429,8 @@ export async function verify(e, progress = () => {}) {
       }
     }
     await Promise.all(Array.from({ length: 4 }, worker));
-    let last = 0;
     for (const t of e.tx) {
-      const { tx, r } = records[t.id];
+      const { tx } = records[t.id];
       const role = ['register', 'booking', 'short'].includes(t.id)
         ? 'group'
         : t.id.startsWith('refund')
@@ -413,8 +439,6 @@ export async function verify(e, progress = () => {}) {
       // Any fee payer can invoke these two methods. Actual recipients are
       // checked against the USDC transfer events and immutable registration.
       if (!/^(pay|sweep)/.test(t.id)) equal(tx.source, e.accounts[role], t.id + ' source differs');
-      check(r.ledger >= last, 'Transactions out of sequence');
-      last = r.ledger;
     }
     if (records.deploy) {
       if (!records.deploy.r.resultMetaXdr || !records.upload.r.resultMetaXdr)
@@ -424,6 +448,19 @@ export async function verify(e, progress = () => {}) {
     }
     pass(done + ' transaction hashes, sources and results verified');
     label = 'Three signatures and one studio payment';
+    if (records.funding) {
+      // Separate-device bookings commit a custom split in round one. The
+      // original default agreement predates that memo and remains readable.
+      const { setupMemo } = await import('./crew-protocol.mjs');
+      const expected = setupMemo(e.plan);
+      const actual = records.setup.tx.memo;
+      check(
+        expected
+          ? actual.type === 'hash' && hex(actual.value) === hex(expected.value)
+          : actual.type === 'none',
+        'The setup agreement differs from the crew split',
+      );
+    }
     checkInvoice(e, records);
     pass(
       records.short
@@ -432,6 +469,7 @@ export async function verify(e, progress = () => {}) {
     );
     label = 'Deposit returns';
     checkReturns(e, records, parts);
+    const verified = settlement(e.tx, records);
     pass(
       parts.length === 1
         ? 'One return and all individual USDC transfers matched'
@@ -447,7 +485,7 @@ export async function verify(e, progress = () => {}) {
     label = 'Live balances and contract code';
     ledger = await balances(e);
     pass('Five USDC balances and the deployed Wasm match');
-    return { ok: true, checks, ledger, unavailable: false };
+    return { ok: true, checks, ledger, unavailable: false, settlement: verified };
   } catch (error) {
     checks.push({ label, ok: false, detail: error.message });
     return { ok: false, checks, ledger, unavailable: !!error.unavailable };

@@ -1,22 +1,28 @@
 # CrewReturn
 
-[Open the live booking](https://creativesonchain.github.io/CrewReturn/) · [Verify a receipt](https://creativesonchain.github.io/CrewReturn/#receipts) · [Sign as a crew](https://creativesonchain.github.io/CrewReturn/crew.html) · [Judge walkthrough](docs/judge.md)
+[Try the booking](https://creativesonchain.github.io/CrewReturn/) · [Recover a payment from Stellar](https://creativesonchain.github.io/CrewReturn/#payment/2e6d851ea9ad662196ff34fc298c105c3db675aede81a9360bbe1ff88020702d) · [Sign as a crew](https://creativesonchain.github.io/CrewReturn/crew.html) · [90-second walkthrough](docs/judge.md)
 
-**One studio invoice. Three contributors. Each gets their own deposit back.**
+**Chi paid the least. She gets the biggest refund.** Three creators split a studio invoice of 100 test USDC. Chi paid 20 yet covered half the 30 deposit. When the studio returns 24, splitting by the full bill would give her 4.80. Her agreed share is **12**.
 
-Chi paid 20 of a 100 USDC bill but supplied half of the deposit. When the studio returns 24, Chi should receive 12. Dividing by the bill gives Chi only 4.80. CrewReturn records the agreement before checkout, so the person who booked the studio can go offline after the shoot.
+CrewReturn lets the crew pay one invoice and fixes the deposit split before checkout. When the studio returns the money, any member can finish the payouts even if the organizer goes offline. A studio can check its payment and returns from one transaction hash.
 
-## Try it in two minutes
+This is for three-person crews already using Stellar USDC with a studio that can accept the combined payment and refund the originating account. It runs on **Stellar Testnet** with disposable accounts. The studio is simulated. No external customer trial has been recorded. [Published rental policies and open adoption questions](docs/field-trial.md).
 
-Open [CrewReturn](https://creativesonchain.github.io/CrewReturn/) in a browser. No installation, wallet, seed phrase or real money is required. A fresh run uses a simulated studio and public Stellar Testnet transactions. Keep the tab open until you see the receipt. To review a completed payment immediately, open [Receipts](https://creativesonchain.github.io/CrewReturn/#receipts) and choose **Verify on Stellar**.
+## How to run
 
-For local use, run `node server.mjs` from this directory with Node 24 and open [the local booking desk](http://127.0.0.1:4187/). The static app includes its SDK, fonts, demo receipts and artwork. Live checks and fresh bookings need internet access.
+Clone this repository and run one command from the root with Node.js 24.
 
-1. Open **Why split the refund by deposit?** and swap Ada's and Chi's deposits. Their total bills stay at 50 and 20 while their returns exchange places. Swap back or open **Edit split → Restore example**.
-2. Select **Test a booking → Start test booking**. One browser plays all six roles using disposable Testnet accounts. The third contribution is deliberately one cent short. The four booking transfers roll back together. After a one-cent top-up they settle together.
-3. The simulated studio returns 24. A sponsor calls the contract. Confirm **4, 8, 12** and select **Verify on Stellar**. Save the JSON receipt. Another person can open **Receipts → Verify a saved receipt** to check it independently.
-4. For instant review, **Receipts** includes a single return, two installments and a separate signing run. Choose a case and follow its transaction links. If live history disappears after a Testnet reset, the saved data remains readable.
-5. For a group trial, use **Sign as a crew**. Follow [the two signing rounds](docs/crew.md). All three people must sign the booking. A guest can finish distribution once the simulated studio has paid. The group exercise uses fixed amounts and separate browser profiles. Share public packets as text or files.
+```sh
+node server.mjs
+```
+
+Open [http://127.0.0.1:4187/](http://127.0.0.1:4187/) or the [public app](https://creativesonchain.github.io/CrewReturn/). No install, keys, wallet, database or environment variables are needed for the demo. The browser uses the bundled SDK and connects to Stellar Testnet, Friendbot and Horizon. Fresh transactions require network access and Testnet liquidity.
+
+1. **See the difference.** Click **Compare refund splits → Swap their deposits**. Bills stay at 50, 30 and 20. Ada’s and Chi’s refunds trade places. Choose **Undo swap**.
+2. **Run a booking.** Select **Test a booking → Start test booking**. One browser acts for every role. A deliberate one-cent shortfall causes all four payment operations to roll back. Network fees still apply. After a top-up the studio receives a single transfer. Check the 4, 8 and 12 payouts with **Verify on Stellar**.
+3. **Act as the studio.** Open [the overtime payment](https://creativesonchain.github.io/CrewReturn/#payment/2e6d851ea9ad662196ff34fc298c105c3db675aede81a9360bbe1ff88020702d). This link contains only the studio payment hash. CrewReturn reconstructs the booking and compares it with live ledger data. Open **View studio statement** and download the CSV. The studio received 300, returned 160 and kept 140. Internal crew transfers never count as additional studio revenue.
+4. **Use separate signers.** Choose **Try an overtime charge → Use this split → Sign as a crew**. Use [three devices or profiles](docs/crew.md) and exchange the two requests and replies. The selected amounts carry over. Labels use Ada, Ben and Chi in order. The crew signs the agreed amounts, and the studio return is a test scenario.
+5. **Check independent evidence.** [Receipts](https://creativesonchain.github.io/CrewReturn/#receipts) offers four recorded examples. **Find by payment** accepts a completed CrewReturn checkout hash. **Verify a saved receipt** checks a local JSON file without uploading it. A [three-session browser test](https://creativesonchain.github.io/CrewReturn/#payment/9f000d11173d710fe40f2d2b78053d200e80b2a30b93f3fa28f44195a9d22d9b) shows a guest finishing settlement with the host tab closed.
 
 ## What actually settled
 
@@ -40,6 +46,12 @@ On 27 December 2026 UTC the public verifier checked all 39 referenced transactio
 
 Two additional browser runs covered a [102.50 invoice with a 21 refund](https://stellar.expert/explorer/testnet/tx/2cc69c4d9ba43340783047cc242159482a9cea5eadcff4f517ed0646c8db3887) and a [100 invoice](https://stellar.expert/explorer/testnet/tx/304bf848a4e1359a7514651ca1de786b670d3410c6090bf92e264f6287070a71) with a [full 30 return](https://stellar.expert/explorer/testnet/tx/ee46d2028b40c2e33e4cadac0e0922855625572bc7a2fec1252df6f50b123e4b). The first paid 3.50, 7 and 10.50. The second returned 5, 10 and 15. The repeated collection, repeated claim and invalid recipient checks use Soroban simulations.
 
+## Can the studio reconcile a booking?
+
+The studio receives the last of four classic payments. The transaction memo identifies the booking. [Payment lookup](public/lookup.mjs) reads the group and recipient histories, reconstructs the rent and deposit amounts and invokes the same verifier as a saved receipt. [The studio statement](public/statement.mjs) uses only verified incoming and outgoing studio transfers. A share link exposes the public payment hash. The names on a recovered receipt are placeholders.
+
+Lookup covers this deployment’s short-lived accounts with fewer than 50 transactions per queried account and one or two fully distributed returns. It cannot predict a future installment. Incomplete payouts, missing history or changed balances prevent a successful check. Keep the original JSON to preserve the local labels, simulations and setup details.
+
 ## Why Stellar
 
 * One [classic transaction](https://developers.stellar.org/docs/learn/fundamentals/transactions/operations-and-transactions) links three operation sources to a single studio payment with one invoice memo. The group account has a disabled master key and three required signatures. A sponsor uses a [strict-receive path payment](https://developers.stellar.org/docs/build/guides/transactions/path-payments) to acquire Testnet USDC before checkout.
@@ -59,7 +71,7 @@ node scripts/verify.mjs
 node --experimental-vm-modules checks/quittance.mjs
 ```
 
-The default JavaScript suite skips two live integration tests. Set `CREW_LIVE=yes` for a fresh signing exercise as described in [the signing guide](docs/crew.md) and `CREW_FILE_LIVE=yes` for a read-only receipt check. The verifier exits with 0 for a match, 1 for a mismatch and 2 when live evidence is unavailable. You can also pass a path to a saved receipt. To refresh the pinned browser dependencies or produce the standalone HTML, run `node scripts/vendor.mjs` and `node scripts/package.mjs`. The resulting `public/CrewReturn.html` includes both pages and third-party license texts.
+The default JavaScript suite runs offline. Set `CREWRETURN_LIVE=1` to also run public lookup tests, including a wrong transfer and a failed checkout. The verifier checks five files, including both the original Node signing exercise and the browser signing run. `node scripts/overtime.mjs` runs a new custom three-signer Testnet exercise and writes a public receipt under `.local/receipts/`. Set `CREW_LIVE=yes` for a fresh signing exercise as described in [the signing guide](docs/crew.md) and `CREW_FILE_LIVE=yes` for a read-only receipt check. The verifier exits with 0 for a match, 1 for a mismatch and 2 when live evidence is unavailable. You can also pass a path to a saved receipt. To refresh the pinned browser dependencies or produce the standalone HTML, run `node scripts/vendor.mjs` and `node scripts/package.mjs`. The resulting `public/CrewReturn.html` includes both pages and third-party license texts.
 
 The contract was built with Rust 1.89.0 and Soroban SDK 25.3.0. Use a Rust toolchain with the Wasm target installed.
 
@@ -78,7 +90,7 @@ node scripts/pilot.mjs --split
 node scripts/verify.mjs .local/receipts/pilot.json .local/receipts/split.json
 ```
 
-The scripts checkpoint under `.local/` and resume when rerun. Keep that directory private. Only its `receipts/` subfolder contains shareable JSON. Fresh runs leave the three published examples intact. Serve only `public/` with JavaScript MIME support for .mjs. After a Testnet reset a fresh deployment needs its contract ID updated in the solo and separate-signer modules, a regenerated portable file and new evidence.
+The scripts checkpoint under `.local/` and resume when rerun. Keep that directory private. Only its `receipts/` subfolder contains shareable JSON. Fresh runs leave the published examples intact. Serve only `public/` with JavaScript MIME support for .mjs. After a Testnet reset a fresh deployment needs its contract ID updated in the solo, separate-signer and payment lookup modules, a regenerated portable file and new evidence.
 
 ## Scope and tradeoffs
 

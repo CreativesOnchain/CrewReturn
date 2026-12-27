@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "network": "TESTNET",
+  "accounts": {
+    "ada": "GAUI5NMA6LEX5IJHE4GU54H3URUJKNOFGV3U2P64HVVUZHAXSSUKEPLD",
+    "ben": "GBJCDIJBYC5RPN766YC6MWGKH3L2WE4NH26MPTLWANZMGSAKVESSSBIH",
+    "chi": "GCVIYG2WNHJEPFDPE5C6ICXTJ4HCVD3LZQ26VJH5IBRK6SWJICZ7NYCR",
+    "group": "GAJRXFBBD5M7DZPE35V45E5XAQRP6ZF7PFJD4JIELJB7ZQQGIERI2UOC",
+    "studio": "GDXSTBKNB2O7DAVFNCJKOG6BQC3GMWQBMO3MJD5UEYFHDMXBNDMLJAAZ",
+    "sponsor": "GALRNLEPZFMG5NV7W5JWLTPOSJHCDCUYXZZL462CBQJJBCNOTSCZFQLO"
+  },
+  "asset": {
+    "code": "USDC",
+    "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "contract": "CBEH4C2QXKBOJMJ6CMJYEC6AWKS2LNYVDGHK36X423JSMNSUGXZT5HMW",
+  "plan": {
+    "names": [
+      "Ada",
+      "Ben",
+      "Chi"
+    ],
+    "rent": [
+      6500,
+      3200,
+      300
+    ],
+    "deposits": [
+      4000,
+      7000,
+      9000
+    ],
+    "refund": 16000
+  },
+  "memo": "CR-AJRXFBBD5M7D",
+  "expiry": 6582040,
+  "tx": [
+    {
+      "id": "setup",
+      "hash": "e6826103f0f5ce5ad354d5e90296bce42a8909106f0a7b5b66b5d09191cd281d",
+      "ledger": 6472039,
+      "status": "SUCCESS"
+    },
+    {
+      "id": "funding",
+      "hash": "76d6db7b905bb36e64a9e198e46f4f401f3914e85b89320899a248f71eea8583",
+      "ledger": 6472040,
+      "status": "SUCCESS"
+    },
+    {
+      "id": "register",
+      "hash": "9355e45c60e0ddfacba97ba4eb91a1958c5b3358cdf52f8871c855c84363cc56",
+      "ledger": 6472041,
+      "status": "SUCCESS"
+    },
+    {
+      "id": "booking",
+      "hash": "2e6d851ea9ad662196ff34fc298c105c3db675aede81a9360bbe1ff88020702d",
+      "ledger": 6472042,
+      "status": "SUCCESS"
+    },
+    {
+      "id": "refund",
+      "hash": "c62cbfa0d76aa17919f2c2627defa2e7e328443e73347d0a57afdc33acab0b36",
+      "ledger": 6472043,
+      "status": "SUCCESS"
+    },
+    {
+      "id": "sweep",
+      "hash": "1d1b8a3854c1284a1b818a92d27466a21d4a18ce50d7b23e6ac3af94e2d3c1c9",
+      "ledger": 6472044,
+      "status": "SUCCESS"
+    },
+    {
+      "id": "pay0",
+      "hash": "05b840d51b91898da7247e8e7ae41aaa24460cfbc6488180939bae6b89faf326",
+      "ledger": 6472045,
+      "status": "SUCCESS"
+    },
+    {
+      "id": "pay1",
+      "hash": "9407486bbef56446977fa51276032f283fff8fb53a4288b7c57ac8ce59f84ee5",
+      "ledger": 6472046,
+      "status": "SUCCESS"
+    },
+    {
+      "id": "pay2",
+      "hash": "bb320dba6d14321a98c3a5282f2a3ad88cfabfbaa0cebeb6305d0718e275f03c",
+      "ledger": 6472047,
+      "status": "SUCCESS"
+    }
+  ]
+}

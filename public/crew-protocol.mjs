@@ -10,6 +10,7 @@ import {
   call,
   account,
   initial,
+  validate,
   hex,
   inspect,
   request,
@@ -22,7 +23,7 @@ import {
   simulate,
   broadcast,
   prepare,
-  getReceipt,
+  confirmedReceipt,
   decimal,
   u32,
   cents,
@@ -30,7 +31,7 @@ import {
   json,
   pause,
 } from './network.mjs';
-import { setupOps, seedOps } from './booking.mjs';
+import { setupOps, seedOps, share } from './booking.mjs';
 const { Keypair, Asset, Account, Operation: Op, TransactionBuilder: Builder, rpc } = S;
 const contract = 'CBEH4C2QXKBOJMJ6CMJYEC6AWKS2LNYVDGHK36X423JSMNSUGXZT5HMW';
 const roles = [...crew, 'group', 'studio', 'sponsor'];
@@ -38,6 +39,41 @@ const now = () => Math.floor(Date.now() / 1000);
 const hash = (t) => hex(t.hash());
 const decode = (s) => Builder.fromXDR(s, NET);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Roles never travel in a shared link. All monetary inputs are integer cents.
+export function amountsOnly(plan) {
+  const { rent, deposits, refund } = validate({ ...plan, names: initial().names });
+  return { rent: [...rent], deposits: [...deposits], refund };
+}
+function readAmounts(value) {
+  check(
+    value && Object.keys(value).sort().join(',') === 'deposits,refund,rent',
+    'Expected only rental shares, deposits and a refund.',
+  );
+  return amountsOnly(value);
+}
+export const sameSplit = (a, b) => same(amountsOnly(a), amountsOnly(b));
+export const payouts = (plan) => share(cents(plan.refund), plan.deposits);
+export function linkedPlan(fragment) {
+  if (!fragment) return null;
+  check(
+    fragment.length < 1024 && /^#plan=[A-Za-z0-9_-]+={0,2}$/.test(fragment),
+    'This booking link is incomplete. Open the split again from the booking desk.',
+  );
+  let value;
+  try {
+    value = JSON.parse(atob(fragment.slice(6).replaceAll('-', '+').replaceAll('_', '/')));
+  } catch {
+    throw Error('This booking link is unreadable. Open the split again from the booking desk.');
+  }
+  return readAmounts(value);
+}
+// The setup operations are identical for different splits. Commit the amounts
+// to the signed envelope, keeping original, memo-less default packets usable.
+export function setupMemo(plan) {
+  if (sameSplit(plan, initial())) return undefined;
+  const text = 'CrewReturn/split/v1/' + JSON.stringify(amountsOnly(plan));
+  return S.Memo.hash(S.hash(new TextEncoder().encode(text)));
+}
 const valid = (k) => typeof k === 'string' && S.StrKey.isValidEd25519PublicKey(k);
 export const makeKey = () => Keypair.random().secret();
 export const publicOf = (secret) => Keypair.fromSecret(secret).publicKey();
@@ -51,7 +87,7 @@ export function unpack(text) {
     throw Error('The packet looks incomplete. Copy it again.');
   }
 }
-function booking(accounts) {
+function booking(accounts, plan = initial()) {
   check(
     roles.every((r) => valid(accounts[r])) && new Set(roles.map((r) => accounts[r])).size === 6,
     'Use six distinct Stellar test accounts.',
@@ -61,23 +97,28 @@ function booking(accounts) {
     accounts: Object.fromEntries(roles.map((r) => [r, accounts[r]])),
     asset,
     contract,
-    plan: initial(),
+    plan: { names: initial().names, ...amountsOnly(plan) },
     memo: 'CR-' + accounts.group.slice(1, 13),
   };
 }
-export function create(ben, chi) {
-  const secrets = Object.fromEntries(['ada', 'sponsor', 'group', 'studio'].map((k) => [k, makeKey()]));
-  const e = booking({
-    ...Object.fromEntries(Object.entries(secrets).map(([r, k]) => [r, publicOf(k)])),
-    ben,
-    chi,
-  });
+export function create(ben, chi, plan) {
+  const secrets = Object.fromEntries(
+    ['ada', 'sponsor', 'group', 'studio'].map((k) => [k, makeKey()]),
+  );
+  const e = booking(
+    {
+      ...Object.fromEntries(Object.entries(secrets).map(([r, k]) => [r, publicOf(k)])),
+      ben,
+      chi,
+    },
+    plan,
+  );
   return { e, secrets, proof: {}, round: 1, approvals: {} };
 }
 function classic(owner, seq, ops, until, memo) {
   const b = new Builder(new Account(owner, String(seq)), { networkPassphrase: NET, fee: '10000' });
   for (const op of ops) b.addOperation(op);
-  if (memo) b.addMemo(S.Memo.text(memo));
+  if (memo) b.addMemo(typeof memo === 'string' ? S.Memo.text(memo) : memo);
   return b.setTimebounds(0, until).build();
 }
 async function registration(e, seq, until) {
@@ -95,7 +136,7 @@ export async function issue(s) {
   const seq = source.sequenceNumber(),
     until = now() + 3600;
   let txs;
-  if (round === 1) txs = [classic(a.sponsor, seq, setupOps(e), until)];
+  if (round === 1) txs = [classic(a.sponsor, seq, setupOps(e), until, setupMemo(e.plan))];
   else {
     check(round === 2, 'Both signing rounds have finished.');
     e.expiry = (await request('getLatestLedger')).sequence + 110000;
@@ -107,6 +148,7 @@ export async function issue(s) {
   s.current = {
     round,
     accounts: a,
+    plan: amountsOnly(e.plan),
     until,
     seq,
     setup: s.proof.setup?.hash,
@@ -117,16 +159,26 @@ export async function issue(s) {
   return pack(s.current);
 }
 export const invite = (s) => pack(s.current);
-export function review(text, secret, previous) {
+export function review(text, secret, previous, expectedPlan) {
   const p = unpack(text);
   check(
     p && [1, 2].includes(p.round) && p.accounts && p.xdr?.length === p.round,
     'Import the request from the host, not a signature.',
   );
-  const e = booking(p.accounts),
+  const e = booking(p.accounts, p.plan === undefined ? initial() : readAmounts(p.plan)),
     a = e.accounts;
   const role = crew.find((r) => a[r] === publicOf(secret));
   check(role === 'ben' || role === 'chi', 'This device is not a guest in that booking.');
+  if (expectedPlan)
+    check(
+      sameSplit(expectedPlan, e.plan),
+      'The amounts differ from your booking link. Check with Ada.',
+    );
+  if (previous)
+    check(
+      sameSplit(previous.e.plan, e.plan),
+      'The split changed after your first approval. Check with Ada.',
+    );
   if (previous)
     check(
       same(previous.e.accounts, a),
@@ -150,9 +202,12 @@ export function review(text, secret, previous) {
   );
   const expected =
     p.round === 1
-      ? classic(a.sponsor, p.seq, setupOps(e), p.until)
+      ? classic(a.sponsor, p.seq, setupOps(e), p.until, setupMemo(e.plan))
       : classic(a.group, BigInt(p.seq) + 1n, checkoutOps(e), p.until, e.memo);
-  check(hash(expected) === hash(txs.at(-1)), 'This transaction does not match the displayed booking.');
+  check(
+    hash(expected) === hash(txs.at(-1)),
+    'This transaction does not match the displayed booking.',
+  );
   if (p.round === 2) {
     check(Number.isSafeInteger(p.expiry), 'Invalid expiry.');
     e.expiry = p.expiry;
@@ -173,15 +228,21 @@ export function review(text, secret, previous) {
   }
   return { role, e, current: p, setup: p.round === 1 ? hash(expected) : p.setup, proof: {} };
 }
-export async function approve(text, secret, previous) {
-  const guest = review(text, secret, previous);
+export async function approve(text, secret, previous, expectedPlan) {
+  const guest = review(text, secret, previous, expectedPlan);
   const { current: p, e, role } = guest,
     txs = p.xdr.map(decode);
   await network();
   const acct = await account(txs[0].source);
-  check(acct && acct.sequenceNumber() === p.seq, 'Sequence has changed. Request an updated packet.');
+  check(
+    acct && acct.sequenceNumber() === p.seq,
+    'Sequence has changed. Request an updated packet.',
+  );
   if (p.round === 2) {
-    check((await getReceipt(p.setup)).status === 'SUCCESS', 'The agreed setup has not settled.');
+    check(
+      (await confirmedReceipt(p.setup)).status === 'SUCCESS',
+      'The agreed setup has not settled.',
+    );
     const ledger = (await request('getLatestLedger')).sequence;
     check(e.expiry > ledger + 90000 && e.expiry <= ledger + 110050, 'Unexpected allowance window.');
     const live = await registration(e, p.seq, p.until);
@@ -239,6 +300,10 @@ async function send(s, id, get, save, notify) {
 }
 export async function submit(s, save = () => {}, notify = () => {}) {
   const { e, secrets, approvals, current: p } = s;
+  check(
+    sameSplit(e.plan, p.plan === undefined ? initial() : readAmounts(p.plan)),
+    'The split changed. Prepare a new request.',
+  );
   check(approvals.ben && approvals.chi, 'Both guest signatures are required.');
   const signed = (i) => {
     const t = decode(p.xdr[i]);
@@ -285,7 +350,13 @@ export async function refund(s, save = () => {}, notify = () => {}) {
     async () => {
       const tx = await build(
         e.accounts.studio,
-        [Op.payment({ destination: e.accounts.group, asset: token(e), amount: decimal(e.plan.refund) })],
+        [
+          Op.payment({
+            destination: e.accounts.group,
+            asset: token(e),
+            amount: decimal(e.plan.refund),
+          }),
+        ],
         'BACK-' + e.memo,
       );
       tx.sign(Keypair.fromSecret(s.secrets.studio));
@@ -305,7 +376,7 @@ async function history(key) {
     .filter((t) => t.successful)
     .map((row) => ({ row, tx: decode(row.envelope_xdr) }));
 }
-function isReturn(e, t) {
+export function isReturn(e, t) {
   const op = t.operations[0];
   return (
     t.source === e.accounts.studio &&
@@ -315,7 +386,7 @@ function isReturn(e, t) {
     op.destination === e.accounts.group &&
     op.asset.code === 'USDC' &&
     op.asset.issuer === USDC &&
-    op.amount === '24.0000000' &&
+    op.amount === decimal(e.plan.refund) + '00000' &&
     t.memo.type === 'text' &&
     new TextDecoder().decode(t.memo.value) === 'BACK-' + e.memo
   );
@@ -384,13 +455,18 @@ export async function distribute(s, secret, save = () => {}, notify = () => {}) 
   );
   if (plan.received === 0n) {
     const bookingId = s.proof.checkout?.hash || hash(decode(s.current.xdr[1]));
-    check((await getReceipt(bookingId)).status === 'SUCCESS', 'The invoice has not settled.');
+    check((await confirmedReceipt(bookingId)).status === 'SUCCESS', 'The invoice has not settled.');
     let confirmed;
     for (let i = 0; i < 3 && !confirmed; i++) {
       if (i) await pause(1300);
       confirmed = (await history(e.accounts.studio)).find(({ tx }) => isReturn(e, tx));
     }
-    check(confirmed, 'Waiting for the studio’s 24 USDC payment. Try again after it settles.');
+    check(
+      confirmed,
+      'Waiting for the studio’s ' +
+        decimal(e.plan.refund) +
+        ' USDC payment. Try again after it settles.',
+    );
     s.proof.refund = { hash: confirmed.row.hash, ledger: confirmed.row.ledger };
     const key = S.xdr.LedgerKey.trustline(
       new S.xdr.LedgerKeyTrustLine({
@@ -403,7 +479,9 @@ export async function distribute(s, secret, save = () => {}, notify = () => {}) 
       status.entries?.length &&
         BigInt(S.xdr.LedgerEntryData.fromXdr(status.entries[0].xdr, 'base64').value.balance) ===
           cents(e.plan.refund),
-      'Waiting for the 24 USDC studio return. Verify the studio transaction before proceeding.',
+      'Waiting for the ' +
+        decimal(e.plan.refund) +
+        ' USDC studio return. Verify the studio transaction before proceeding.',
     );
     await push('collect', 'sweep');
     plan = await inspect(e, 'status');
@@ -411,7 +489,8 @@ export async function distribute(s, secret, save = () => {}, notify = () => {}) 
   for (let i = 0; i < 3; i++) if (plan.owed[i] > 0n) await push('pay' + i, 'pay', u32(i));
   const final = await inspect(e, 'status');
   check(
-    final.paid.every((v, i) => v === cents([400, 800, 1200][i])),
+    final.received === cents(e.plan.refund) &&
+      payouts(e.plan).every((v, i) => v === final.paid[i] && final.owed[i] === 0n),
     'Check the on-chain amounts before continuing.',
   );
   s.complete = true;

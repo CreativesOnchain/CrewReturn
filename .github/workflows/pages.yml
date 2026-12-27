@@ -39,7 +39,7 @@ jobs:
           const pilot = proof('pilot');
           assert.equal(pilot.wasmHash, hash);
           assert.equal(proof('invoice').txHash, pilot.tx.find(t => t.id === 'booking').hash);
-          for (const [key, count] of [['pilot',14],['split',16],['crew',9]]) {
+          for (const [key, count] of [['pilot',14],['split',16],['crew',9],['browser',9],['overtime',9]]) {
             const receipt = proof(key);
             assert.equal(receipt.network,'TESTNET');
             assert.equal(receipt.tx.length,count);

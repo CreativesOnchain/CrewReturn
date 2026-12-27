@@ -13,7 +13,7 @@ const inline = (file) =>
 const json = (v) => JSON.stringify(v).replaceAll('<', '\\u003c');
 const mark = inline('mark.svg');
 const archive = Object.fromEntries(
-  ['pilot', 'split', 'crew', 'invoice'].map((k) => [k, JSON.parse(read('proof/' + k + '.json'))]),
+  ['pilot', 'split', 'browser', 'overtime', 'invoice'].map((k) => [k, JSON.parse(read('proof/' + k + '.json'))]),
 );
 assert.equal(
   createHash('sha256').update(readFileSync('public/proof/crewreturn.wasm')).digest('hex'),

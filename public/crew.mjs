@@ -1,5 +1,8 @@
-import { S, NET, hex, crew } from './network.mjs';
+import { S, NET, hex, crew, initial, decimal, dues, total } from './network.mjs';
 import {
+  linkedPlan,
+  sameSplit,
+  payouts,
   makeKey,
   publicOf,
   create,
@@ -22,7 +25,7 @@ const labels = {
   funding: 'Fund three wallets',
   register: 'Register the return agreement',
   checkout: 'Pay the studio',
-  refund: 'Return 24 USDC',
+  refund: 'Return the deposit',
   collect: 'Collect the studio return',
   pay0: 'Pay Ada',
   pay1: 'Pay Ben',
@@ -88,7 +91,14 @@ function announce(text = '', kind = '') {
 }
 let data = {},
   draft = '',
+  linked = null,
+  invalid = '',
   busy = false;
+try {
+  linked = linkedPlan(location.hash);
+} catch (e) {
+  invalid = e.message;
+}
 try {
   data = JSON.parse(localStorage.getItem(storage) || '{}');
 } catch {
@@ -97,7 +107,34 @@ try {
 function save() {
   localStorage.setItem(storage, JSON.stringify(data));
 }
-function table(role, done = false) {
+const savedPlan = () => data.room?.e.plan || data.guest?.e.plan || data.plan;
+const planForDisplay = () => savedPlan() || linked || initial();
+// Decide once on entry. Finishing this booking must open its receipt.
+const savedConflict =
+  linked &&
+  data.mode &&
+  (!savedPlan() || !sameSplit(savedPlan(), linked) || data.room?.complete || data.guest?.complete);
+const num = (n) => decimal(n).replace(/\.00$/, '');
+const amount = (v) =>
+  String(v / 10000000n) +
+  ('.' + String(v % 10000000n).padStart(7, '0')).replace(/0+$/, '').replace(/\.$/, '');
+const invoice = (p) => num(total(dues(p))) + ' USDC';
+const returned = (p) => num(p.refund) + ' USDC';
+function table(role, done = false, p = planForDisplay()) {
+  const bills = dues(p);
+  const shares = payouts(p).map(amount);
+  const dep = total(p.deposits);
+  const cells = (values) =>
+    values
+      .map(
+        (v, i) => '<td data-label="' + ['Rental', 'Deposit', 'Total', 'Refund'][i] + '">' + v + '</td>',
+      )
+      .join('');
+  const wide =
+    shares.some((v) => v.length > 5) ||
+    [...p.rent, ...p.deposits, ...bills, dep, p.refund, total(bills), total(p.rent)].some(
+      (v) => num(v).length > 5,
+    );
   const rows = crew
     .map(
       (r, i) =>
@@ -107,31 +144,30 @@ function table(role, done = false) {
         roleNames[r] +
         (r === role ? '<span> (you)</span>' : '') +
         '</th>' +
-        '<td>' +
-        [45, 20, 5][i] +
-        '</td><td>' +
-        [5, 10, 15][i] +
-        '</td>' +
-        '<td>' +
-        [50, 30, 20][i] +
-        '</td><td>' +
-        [4, 8, 12][i] +
-        '</td></tr>',
+        cells([num(p.rent[i]), num(p.deposits[i]), num(bills[i]), shares[i]]) +
+        '</tr>',
     )
     .join('');
   return (
     heading(done ? 'Your final split' : 'The studio bill') +
     '<p>' +
-    (done
-      ? 'All amounts in test USDC.'
-      : '100 test USDC, including a 30 USDC deposit. The example assumes a 6 USDC overtime charge.') +
-    '</p><table aria-label="Booking split in test USDC"><thead><tr>' +
+    invoice(p) +
+    ' including a ' +
+    num(dep) +
+    ' USDC deposit. ' +
+    (done ? 'The studio returned ' : 'The studio will return ') +
+    returned(p) +
+    (dep === p.refund ? ' in full.' : ' after a ' + num(dep - p.refund) + ' USDC deduction.') +
+    '</p><table class="' +
+    (wide ? 'wide' : '') +
+    '" aria-label="Booking split in test USDC"><thead><tr>' +
     '<th>Name</th><th>Rental</th><th>Deposit</th><th>Total</th><th>Refund</th>' +
     '</tr></thead><tbody>' +
     rows +
     '</tbody><tfoot>' +
-    '<tr><th scope="row">Crew</th><td>70</td><td>30</td><td>100</td><td>24</td></tr>' +
-    '</tfoot></table><p>Chi gets the largest refund because Chi paid half the deposit.</p></section>'
+    '<tr><th scope="row">Crew</th>' +
+    cells([num(total(p.rent)), num(dep), num(total(bills)), num(p.refund)]) +
+    '</tr></tfoot></table><p>Each refund follows that person’s share of the deposit. All amounts are in test USDC.</p></section>'
   );
 }
 function facts(s) {
@@ -195,18 +231,23 @@ function host() {
     );
   }
   if (s.complete) return complete(s);
+  const p = s.e.plan;
   if (s.round === 3 || s.round === 4) {
     const paid = s.round === 3;
+    const kept = total(p.deposits) - p.refund;
     title(
-      paid ? 'The studio received 100 USDC' : '24 USDC ready to share',
+      paid ? 'The studio received ' + invoice(p) : returned(p) + ' ready to share',
       paid
-        ? 'Now play the studio. Keep 6 USDC for overtime and return the rest of the deposit to the shared account.'
+        ? 'Now play the studio. ' +
+            (kept
+              ? 'Keep ' + num(kept) + ' USDC and return the rest of the deposit.'
+              : 'Return the full deposit to the shared account.')
         : 'Ben or Chi can now choose Check & distribute on their own device. You can also finish here.',
       'Hosting as Ada',
     );
     return (
       '<section class="handoff"><h2>' +
-      (paid ? 'Refund 24 USDC' : 'Send the crew their shares') +
+      (paid ? 'Refund ' + returned(p) : 'Send the crew their shares') +
       '</h2>' +
       (paid ? action('refund', 'Send studio refund') : action('release', 'Check & distribute')) +
       '</section>' +
@@ -265,7 +306,7 @@ function host() {
       '</div>' +
       '<p>Check the amounts and addresses. Keep this tab open while Stellar confirms the transactions.</p>' +
       '<div class="actions">' +
-      action('submit', s.round === 1 ? 'Sign & fund test accounts' : 'Sign & pay 100 USDC') +
+      action('submit', s.round === 1 ? 'Sign & fund test accounts' : 'Sign & pay ' + invoice(p)) +
       '</div></section>' +
       facts(s)
     );
@@ -273,7 +314,10 @@ function host() {
   return (
     heading('Send the request to both guests') +
     '<p>Share the same request with Ben and Chi by text or file. Each person sends back a signed reply. This request expires at ' +
-    new Date(s.current.until * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) +
+    new Date(s.current.until * 1000).toLocaleTimeString([], {
+      hour: 'numeric',
+      minute: '2-digit',
+    }) +
     '.</p>' +
     publicBox('request', 'Round ' + s.round + ' request', invite(s)) +
     '</section>' +
@@ -289,9 +333,21 @@ function host() {
   );
 }
 function complete(s) {
+  const payment =
+    s.proof.checkout?.hash ||
+    (s.current?.round === 2 && s.current.xdr?.[1]
+      ? hex(S.TransactionBuilder.fromXDR(s.current.xdr[1], NET).hash())
+      : null);
+  const [ada, ben, chi] = payouts(s.e.plan).map(amount);
   title(
     'Everyone got their share',
-    'Stellar confirmed all three refunds. Ada received 4 USDC, Ben received 8 and Chi received 12.',
+    'Stellar confirmed all three refunds. Ada received ' +
+      ada +
+      ' USDC, Ben received ' +
+      ben +
+      ' and Chi received ' +
+      chi +
+      '.',
     'Booking complete',
   );
   return (
@@ -300,6 +356,11 @@ function complete(s) {
     '<p>Check all nine transactions on Stellar and download a copy. New transactions can take a few seconds to appear.</p>' +
     '<div class="actions">' +
     action('receipt', 'Verify & download receipt') +
+    (payment
+      ? '<a class="secondary" href="./index.html#payment/' +
+        escape(payment) +
+        '">Open studio receipt ↗</a>'
+      : '') +
     '</div></section>' +
     facts(s)
   );
@@ -308,19 +369,19 @@ function guest() {
   const s = data.guest;
   if (s?.complete) return complete(s);
   if (draft) {
-    const g = review(draft, data.secret, s);
+    const g = review(draft, data.secret, s, data.plan);
     const r = g.current.round;
     title(
       'Review as ' + roleNames[g.role],
       r === 1
         ? 'You’re approving the shared account and enabling your test wallet to receive USDC. You won’t pay the studio yet.'
         : 'You’re approving the deposit agreement and your ' +
-            [50, 30, 20][crew.indexOf(g.role)] +
+            num(dues(g.e.plan)[crew.indexOf(g.role)]) +
             ' USDC contribution. All three people must sign.',
       'Round ' + r + ' of 2',
     );
     return (
-      table(g.role) +
+      table(g.role, false, g.e.plan) +
       facts(g) +
       '<section>' +
       '<p>Confirm the booking account and studio addresses with Ada before signing.</p>' +
@@ -349,7 +410,9 @@ function guest() {
     const id = hex(S.TransactionBuilder.fromXDR(s.current.xdr[1], NET).hash());
     out +=
       heading('Share the refund') +
-      '<p>When the studio returns 24 USDC, you can pay all three people here. Ada can close the booking page.</p>' +
+      '<p>When the studio returns ' +
+      returned(s.e.plan) +
+      ', you can pay all three people here. Ada can close the booking page.</p>' +
       '<div class="actions">' +
       action('release', 'Check & distribute') +
       '</div>' +
@@ -365,13 +428,20 @@ function guest() {
     action('review', 'Review request') +
     '</div>' +
     (signed ? '</details>' : '</section>') +
-    (s ? facts(s) : '')
+    (s ? table(s.role) + facts(s) : data.plan ? table() : '')
   );
 }
 function chooseRole() {
   const icon = (path) =>
     '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg>';
+  if (linked)
+    title(
+      'Book the studio together',
+      'Check the split before you start. Ada, Ben and Chi stand for the three people in the original order.',
+      'Test payments only',
+    );
   return (
+    (linked ? table(undefined, false, linked) : '') +
     '<div class="chooser"><section class="choice">' +
     icon(
       '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/>',
@@ -383,11 +453,33 @@ function chooseRole() {
     '<h2>Join as Ben or Chi</h2><p>Send Ada your public address. Review each request and sign your own share from this browser.</p>' +
     action('guest', 'Join booking', 'secondary') +
     '</section></div>' +
-    table()
+    (linked ? '' : table())
   );
 }
 function draw() {
   $('reset').hidden = !data.mode;
+  if (invalid) {
+    $('reset').hidden = true;
+    title('Check your booking link', invalid, 'No booking started');
+    $('flow').innerHTML =
+      '<section class="handoff"><a href="./index.html">Return to the booking desk</a><a href="./crew.html">Open saved booking or example</a></section>';
+    return;
+  }
+  if (savedConflict) {
+    $('reset').hidden = true;
+    title(
+      'You have a saved booking',
+      'The table shows the split in your new link. Keep your saved booking here or use a different browser profile for the new one.',
+      'This device already has a role',
+    );
+    $('flow').innerHTML =
+      '<section><h2>Choose a booking</h2><p>Replacing the saved booking removes its temporary keys from this browser.</p><div class="actions">' +
+      action('resume-saved', 'Open saved booking') +
+      action('replace-saved', 'Use the new split', 'secondary') +
+      '</div></section>' +
+      table(undefined, false, linked);
+    return;
+  }
   $('flow').innerHTML = data.mode === 'host' ? host() : data.mode === 'guest' ? guest() : chooseRole();
   if ($('file'))
     $('file').onchange = async (ev) => {
@@ -434,11 +526,24 @@ async function handle(id) {
   const input = $('incoming')?.value.trim(),
     s = data.room;
   switch (id) {
+    case 'resume-saved':
+      location.replace(location.href.split('#')[0]);
+      return;
+    case 'replace-saved':
+      if (
+        confirm(
+          'Remove this browser’s saved booking and temporary keys? Unfinished signatures will be lost.',
+        )
+      ) {
+        localStorage.removeItem(storage);
+        location.reload();
+      }
+      return;
     case 'host':
-      data = { mode: 'host' };
+      data = { mode: 'host', plan: linked || initial() };
       break;
     case 'guest':
-      data = { mode: 'guest', secret: makeKey() };
+      data = { mode: 'guest', secret: makeKey(), plan: linked };
       break;
     case 'create': {
       const ben = $('ben').value.trim();
@@ -449,7 +554,7 @@ async function handle(id) {
         throw Error('Paste Chi’s full public Testnet address.');
       if (ben === chi)
         throw Error('Ben and Chi each need their own address. Join from separate browsers.');
-      data.room = create(ben, chi);
+      data.room = create(ben, chi, data.plan);
       save();
       draw();
       step('Preparing the account setup');
@@ -466,12 +571,12 @@ async function handle(id) {
       break;
     case 'review':
       if (!input) throw Error('Paste the request from Ada or load her file.');
-      review(input, data.secret, data.guest);
+      review(input, data.secret, data.guest, data.plan);
       draft = input;
       break;
     case 'approve':
       step('Checking transaction details');
-      data.guest = await approve(draft, data.secret, data.guest);
+      data.guest = await approve(draft, data.secret, data.guest, data.plan);
       draft = '';
       break;
     case 'cancel':
@@ -548,4 +653,5 @@ $('reset').onclick = () => {
     location.reload();
   }
 };
+window.addEventListener('hashchange', () => location.reload());
 draw();

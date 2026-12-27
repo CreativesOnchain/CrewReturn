@@ -1,20 +1,24 @@
 # CrewReturn in 90 seconds
 
-[Open CrewReturn](https://creativesonchain.github.io/CrewReturn/) · [Jump to recorded payments](https://creativesonchain.github.io/CrewReturn/#receipts) · [Try separate signatures](https://creativesonchain.github.io/CrewReturn/crew.html)
+[Open CrewReturn](https://creativesonchain.github.io/CrewReturn/) · [Verify the overtime booking](https://creativesonchain.github.io/CrewReturn/#payment/2e6d851ea9ad662196ff34fc298c105c3db675aede81a9360bbe1ff88020702d) · [Try separate signatures](https://creativesonchain.github.io/CrewReturn/crew.html)
 
-**A crew paid one invoice together. The person who paid least is owed the most.** Chi contributed 20 to the 100 booking, including half the refundable deposit. A 24 return entitles Chi to 12. Refunding by the original bill would leave Chi short by 7.20.
+**Start with Chi.** She paid 20 of the 100 bill and funded 15 of the 30 deposit. She gets half the return. A full-bill split would leave her short by 7.20.
 
-| Time | Action | What to look for |
+| Time | Action | What to check |
 | --- | --- | --- |
-| 0–15 s | Open Booking. Move the return slider between 24 and 30. | Only the refundable part is shared. A full return restores 5, 10 and 15. |
-| 15–30 s | At 24, choose **Why split the refund by deposit?** and select **Swap their deposits**. | The invoice stays 100. Each bill stays 50, 30 or 20. The first and third payouts switch because the deposits changed. |
-| 30–50 s | Choose **Receipts → Single refund**. Click **Verify on Stellar**. | The third payment failed one cent short. Fees still applied. After the top-up, one transaction paid the studio exactly once. |
-| 50–70 s | Select **Two installments**. Open **Transaction details** and expand **Crew payouts**. | Two real transfers of 9 and 15, two collections and six individual payouts. Same final amounts. |
-| 70–90 s | Select **Separate signatures**. Verify it. | A guest submitted the settlement. No further host signature, no outstanding claim. The public verifier checks the actual asset events and contract state. |
+| 0–15 s | Click **Compare refund splits → Swap their deposits**. | Bills remain 50, 30 and 20. The payouts change from 4, 8 and 12 to 12, 8 and 4. Choose **Undo swap**. |
+| 15–35 s | Choose **See a completed booking → Verify on Stellar**. Expand the seven checks. | The studio received one payment. Chi’s account submitted collection and all three payouts. Three separately stored keys approved the bill. |
+| 35–55 s | Open [the studio payment](https://creativesonchain.github.io/CrewReturn/#payment/2e6d851ea9ad662196ff34fc298c105c3db675aede81a9360bbe1ff88020702d) in another browser. | Only a transaction hash crosses over. The app recovers an invoice of 300, a deposit of 200 and a refund of 160. |
+| 55–75 s | Choose **View studio statement → Download statement CSV**. | One incoming payment and one refund leave the studio 140. The three returned amounts are 32, 56 and 72. |
+| 75–90 s | Choose **Two installments** and verify it. Expand **Transaction details → Crew payouts**. | Two returns of 9 and 15 lead to the same cumulative amounts as one return of 24. |
 
-**Run it yourself.** Open Booking, choose **Edit split → Restore example** and then **Test a booking**. A fresh solo run needs network access and usually takes about a minute or two. Stay in the same tab. A paused run can reuse the pending transaction. To inspect a saved file, open **Receipts → Verify a saved receipt** and choose [crew.json](../public/proof/crew.json). The command line equivalent is `node scripts/verify.mjs crew` after installing the development dependencies.
+**Run it yourself.** Open Booking, select **Edit split → Restore example**, then **Test a booking → Start test booking**. A fresh solo run usually takes one to two minutes. The intentional one-cent shortfall stops the entire invoice. Fees still apply. Keep the tab open. A paused run can resume. To check a saved file, open **Receipts → Verify a saved receipt** and choose [browser.json](../public/proof/browser.json). The command line equivalent is `node scripts/verify.mjs browser` after installing the development dependencies.
 
-**What the evidence covers.** The solo browser generates disposable keys for all roles. The independent test exercised three separate signing states. The [three-browser flow](crew.md) is available for a live group exercise. The [compatibility check](../checks/README.md) ran upstream invoice verification code locally. The studio account is simulated. The seller chooses whether and how much to return. [The contract](contract.md) determines who can be paid once money arrives.
+## Overtime case
+
+The crew selected eight extra minutes at 5 test USDC per minute. Three isolated signer states in the [integration runner](../scripts/overtime.mjs) approved the custom split. Chi submitted the payouts and the studio statement was verified from the hash alone. [Studio payment](https://stellar.expert/explorer/testnet/tx/2e6d851ea9ad662196ff34fc298c105c3db675aede81a9360bbe1ff88020702d) · [Studio refund](https://stellar.expert/explorer/testnet/tx/c62cbfa0d76aa17919f2c2627defa2e7e328443e73347d0a57afdc33acab0b36) · [Public receipt](../public/proof/overtime.json).
+
+The studio account is simulated in each exercise. A seller chooses how much to return. The [contract](contract.md) fixes the recipients and amounts when the funds arrive. The [compatibility check](../checks/README.md) ran upstream invoice verification code locally. [Rental terms](field-trial.md) informed the scenarios. No outside customer or studio has completed this trial.
 
 ## Live deployment test
 

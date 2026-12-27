@@ -6,11 +6,13 @@ import { readReceiptFile, verify } from '../public/verify.mjs';
 const file = (raw) => new File([raw], 'receipt.json', { type: 'application/json' });
 const saved = (key) => file(readFileSync(new URL('../public/proof/' + key + '.json', import.meta.url)));
 
-test('receipt picker accepts all three public File objects', async () => {
+test('receipt picker accepts all five public receipt files', async () => {
   for (const [key, n] of [
     ['pilot', 14],
     ['split', 16],
     ['crew', 9],
+    ['browser', 9],
+    ['overtime', 9],
   ]) {
     assert.equal((await readReceiptFile(saved(key))).tx.length, n);
   }

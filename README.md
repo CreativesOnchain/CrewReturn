@@ -1,6 +1,6 @@
 # CrewReturn
 
-[Try the booking](https://creativesonchain.github.io/CrewReturn/) · [Recover a payment from Stellar](https://creativesonchain.github.io/CrewReturn/#payment/2e6d851ea9ad662196ff34fc298c105c3db675aede81a9360bbe1ff88020702d) · [Sign as a crew](https://creativesonchain.github.io/CrewReturn/crew.html) · [90-second walkthrough](docs/judge.md)
+[Try the booking](https://creativesonchain.github.io/CrewReturn/) · [Recover a payment from Stellar](https://creativesonchain.github.io/CrewReturn/#payment/2e6d851ea9ad662196ff34fc298c105c3db675aede81a9360bbe1ff88020702d) · [Sign as a crew](https://creativesonchain.github.io/CrewReturn/crew.html) · [45-second video](https://creativesonchain.github.io/CrewReturn/walkthrough.mp4) · [Judge guide](docs/judge.md)
 
 **Chi paid the least. She gets the biggest refund.** Three creators split a studio invoice of 100 test USDC. Chi paid 20 yet covered half the 30 deposit. When the studio returns 24, splitting by the full bill would give her 4.80. Her agreed share is **12**.
 
@@ -25,6 +25,10 @@ Open [http://127.0.0.1:4187/](http://127.0.0.1:4187/) or the [public app](https:
 5. **Check independent evidence.** [Receipts](https://creativesonchain.github.io/CrewReturn/#receipts) offers four recorded examples. **Find by payment** accepts a completed CrewReturn checkout hash. **Verify a saved receipt** checks a local JSON file without uploading it. A [three-session browser test](https://creativesonchain.github.io/CrewReturn/#payment/9f000d11173d710fe40f2d2b78053d200e80b2a30b93f3fa28f44195a9d22d9b) shows a guest finishing settlement with the host tab closed.
 
 ## What actually settled
+
+[![CrewReturn shows each contributor’s studio fee, deposit, total bill and share of the refund](docs/booking.jpg)](https://creativesonchain.github.io/CrewReturn/walkthrough.mp4)
+
+[Watch the captioned walkthrough](https://creativesonchain.github.io/CrewReturn/walkthrough.mp4) or [check the solo booking from the video on Stellar](https://creativesonchain.github.io/CrewReturn/#payment/34d015e1f0d3bc3e525286ae9242702d17a73235d6e8c2edf8a15d7debd3f67d). The video uses screenshots from two Testnet bookings. Its final example uses three separate signing sessions.
 
 [See the live deployment test](docs/judge.md#live-deployment-test) or [open the public group receipt](docs/browser-crew.json). The host closed the booking tab after the studio returned the deposit. Chi finished all three payouts.
 

@@ -1,6 +1,6 @@
 # CrewReturn in 90 seconds
 
-[Open CrewReturn](https://creativesonchain.github.io/CrewReturn/) · [Verify the overtime booking](https://creativesonchain.github.io/CrewReturn/#payment/2e6d851ea9ad662196ff34fc298c105c3db675aede81a9360bbe1ff88020702d) · [Try separate signatures](https://creativesonchain.github.io/CrewReturn/crew.html)
+[Watch the 45-second demo](https://creativesonchain.github.io/CrewReturn/walkthrough.mp4) · [Open CrewReturn](https://creativesonchain.github.io/CrewReturn/) · [Verify the overtime booking](https://creativesonchain.github.io/CrewReturn/#payment/2e6d851ea9ad662196ff34fc298c105c3db675aede81a9360bbe1ff88020702d) · [Try separate signatures](https://creativesonchain.github.io/CrewReturn/crew.html)
 
 **Start with Chi.** She paid 20 of the 100 bill and funded 15 of the 30 deposit. She gets half the return. A full-bill split would leave her short by 7.20.
 
@@ -21,6 +21,14 @@ The crew selected eight extra minutes at 5 test USDC per minute. Three isolated 
 The studio account is simulated in each exercise. A seller chooses how much to return. The [contract](contract.md) fixes the recipients and amounts when the funds arrive. The [compatibility check](../checks/README.md) ran upstream invoice verification code locally. [Rental terms](field-trial.md) informed the scenarios. No outside customer or studio has completed this trial.
 
 ## Live deployment test
+
+**[Watch the 45-second walkthrough](https://creativesonchain.github.io/CrewReturn/walkthrough.mp4)** · [Rebuild the receipt](https://creativesonchain.github.io/CrewReturn/#payment/34d015e1f0d3bc3e525286ae9242702d17a73235d6e8c2edf8a15d7debd3f67d) · [Inspect the release](https://github.com/CreativesOnchain/CrewReturn/commit/b7a3add91fe8ab8013fddbcd2d355a5238c2b6f1)
+
+On 27 December 2026 UTC a fresh solo booking `CR-AWLTB4L4MHXI` ran on GitHub Pages. One browser played the studio and three contributors. The initial underpayment stopped checkout. After the top-up, the studio received [100 test USDC](https://stellar.expert/explorer/testnet/tx/34d015e1f0d3bc3e525286ae9242702d17a73235d6e8c2edf8a15d7debd3f67d) and [returned 24](https://stellar.expert/explorer/testnet/tx/f07b2b622f70d494c6255deb0e776639048a8854c1d23a2ed2924553cbd6c06a). A separate tab opened the payment hash. It recovered payouts of 4, 8 and 12, passed seven checks covering 11 transactions at ledger 6,472,175 and downloaded the studio statement. The studio kept 76.
+
+The walkthrough uses captioned screenshots from this test. Its last ten seconds show a second booking with three browser sessions, described below. The Testnet examples use disposable accounts. No real money moved. If older transactions are no longer available, run a new booking.
+
+### Earlier browser tests
 
 On 27 December 2026 UTC we tested the [deployed build](https://github.com/CreativesOnchain/CrewReturn/commit/a66f82372f93cfe9c62001d9532ca5084278918c) with disposable Stellar Testnet accounts and a simulated studio. One automated tester operated all three roles. No real money moved.
 

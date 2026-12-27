@@ -20,6 +20,8 @@ For local use, run `node server.mjs` from this directory with Node 24 and open [
 
 ## What actually settled
 
+[See the live deployment test](docs/judge.md#live-deployment-test) or [open the public group receipt](docs/browser-crew.json). The host closed the booking tab after the studio returned the deposit. Chi finished all three payouts.
+
 | Contributor | Studio fee | Deposit | Paid | Return by whole bill | Return by deposit |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Ada | 45 | 5 | 50 | 12.00 | **4.00** |

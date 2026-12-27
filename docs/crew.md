@@ -6,6 +6,8 @@ All assets are valueless Stellar Testnet assets. The demo fixes the participants
 
 ## The two requests
 
+If someone else finishes the payouts while your tab is closed, reopen the page on the same device and choose **Check & distribute**. It checks what is still owed. You can then verify and download the receipt. [See the group test on the deployed site](judge.md#live-deployment-test).
+
 1. **Start with three browsers.** Ada selects **Start booking**. Ben and Chi each choose **Join booking** and share just their generated public address. Ada pastes the two addresses into the corresponding fields and prepares the booking.
 2. **Set up the accounts.** Both guests receive the same round-one packet. Each reviews the booking details, confirms the public addresses independently with Ada, signs, and returns their own reply. Ada imports both replies separately and selects **Sign & fund test accounts**. A single setup transaction activates the group with its master weight disabled and thresholds of three. A second transaction sources 100 test USDC through Stellar's exchange and funds the participants.
 3. **Approve one bill.** Ada prepares round two. Each guest imports this request in the same browser as before, reviews the terms, and signs the return mandate and payment envelopes. Ada collects both replies and signs. The booking account pays the studio in a single four-operation transaction. The studio receives a single 100 USDC payment.

@@ -1,0 +1,261 @@
+{
+  "network": "TESTNET",
+  "version": 1,
+  "plan": {
+    "names": [
+      "Ada",
+      "Ben",
+      "Chi"
+    ],
+    "rent": [
+      4500,
+      2000,
+      500
+    ],
+    "deposits": [
+      500,
+      1000,
+      1500
+    ],
+    "refund": 2400
+  },
+  "accounts": {
+    "sponsor": "GA4MRJPGBMWUCOCGATECDLSU6XRVY2G3LTSV535P6UPUS5NOAGBDGELY",
+    "ada": "GCJSCGLX323KP4GB5WGTGIG5D6GBQM2X6QC3LPX6UODDP6BBBQVS4KM5",
+    "ben": "GDHM2RZRHWZCRG7ZPORTFGE5LWZGOZZ4BTYZFQP6225IEDXRWVSI2TMK",
+    "chi": "GAC3N42QI6WWWSJL67UFRJOBDZLW4DCAYUUSUZGBMLWXS7AHIMFN32P7",
+    "studio": "GAEKJQXTRE4Y2BBXNXARS27NTM3WWGLBWLHVIRWTKB66MJ6GXD4DG7U4",
+    "group": "GA5PEAF4HZMLEXX6ITA3R52U6S5NSE3SENQ734FNAZUUJ4PIESVLS4FA"
+  },
+  "asset": {
+    "code": "USDC",
+    "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "contract": "CBEH4C2QXKBOJMJ6CMJYEC6AWKS2LNYVDGHK36X423JSMNSUGXZT5HMW",
+  "memo": "CR-A5PEAF4HZMLE",
+  "tx": [
+    {
+      "id": "setup",
+      "hash": "a91569c786595ac712b0114cf44afab547f78f56ce603798748736775aab0fbb",
+      "ledger": 6462486,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAABdwAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAFAAAAAAAAAAAAAAAFAAAAAAAAAAAAAAAFAAAAAAAAAAAAAAAFAAAAAAAAAAA=",
+      "at": "2026-12-27T01:48:10.000Z"
+    },
+    {
+      "id": "seed",
+      "hash": "cd7ea1b0aa57dcf8913a3e338b4cca9e14e9e6795cb094d7298cfb7c92c789df",
+      "ledger": 6462487,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAAAZAAAAAAAAAABAAAAAAAAAACAAAAAAAAAAEAAAACTNH23vuiN+7Lxf7+JZ+J68S17dSRFr61U2xANPxI1j8AAAABVVNEQwAAAABCPn0F8uyvv+wZKyFaPxvpau242OcCVKvjQT4CB95WsgAAAAA7msoAAAAAAAAAAAAj30b5AAAAADjIpeYLLUE4RgTIIa5U9eNcaNtc5V7vr/UfSXWuAYIzAAAAAVVTREMAAAAAQj59BfLsr7/sGSshWj8b6WrtuNjnAlSr40E+AgfeVrIAAAAAO5rKAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAA=",
+      "at": "2026-12-27T01:48:15.000Z"
+    },
+    {
+      "id": "register",
+      "hash": "f1b46c24e96ddc5aad1d0e34f890654acfbadcce54221f66134e6994f6a070db",
+      "ledger": 6462488,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAJ10sAAAAAAAAAAQAAAAAAAAAYAAAAAGYNvA1lk/jTbaTo3zqPoML04rVN9m9OFfZdXsUOzO21AAAAAA==",
+      "at": "2026-12-27T01:48:20.000Z"
+    },
+    {
+      "id": "short",
+      "hash": "741933437e5fbddccb88180e5db21a384635b2149e7ba7b7d6d235377c874944",
+      "ledger": 6462489,
+      "status": "FAILED",
+      "resultXdr": "AAAAAAAAAZD/////AAAABAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAB/////gAAAAAAAAAB/////gAAAAA=",
+      "at": "2026-12-27T01:48:25.000Z"
+    },
+    {
+      "id": "topup",
+      "hash": "12689a578d1f99e56575717999497e0a3cb5250f84d17b2bb71cddd47bf2e650",
+      "ledger": 6462490,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAAAGQAAAAAAAAAAQAAAAAAAAABAAAAAAAAAAA=",
+      "at": "2026-12-27T01:48:30.000Z"
+    },
+    {
+      "id": "booking",
+      "hash": "c2ea618e939f101d6e17637fb99037b40045de9131bc6eaf97f4318d9472b25e",
+      "ledger": 6462491,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAAAZAAAAAAAAAABAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAA=",
+      "at": "2026-12-27T01:48:35.000Z"
+    },
+    {
+      "id": "refund-1",
+      "hash": "b276f50d8ee02dcbf8475e6c53725ab67e0fe1411c93d9a98857e03b023aa5fa",
+      "ledger": 6462492,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAAAGQAAAAAAAAAAQAAAAAAAAABAAAAAAAAAAA=",
+      "at": "2026-12-27T01:48:40.000Z"
+    },
+    {
+      "id": "sweep-1",
+      "hash": "01e5f492aa2575a129025dc839accde30d6446e5f6ad4a98df05a0a23ff6b11b",
+      "ledger": 6462493,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAAJzMAAAAAAAAAAQAAAAAAAAAYAAAAAGWFLLQXY3sdTImrlFwOkREVAA/XFrDXIqM4G5T4G3ikAAAAAA==",
+      "at": "2026-12-27T01:48:45.000Z"
+    },
+    {
+      "id": "pay0-1",
+      "hash": "99de9ecf405233560d8d8b63642e38afe0655419edbfd9db0f8d7898c1e9f795",
+      "ledger": 6462494,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAAH9gAAAAAAAAAAQAAAAAAAAAYAAAAAEbAcaJ/dDsZK5wlmDJPiVRjd697rIb5CJvNnCPBike/AAAAAA==",
+      "at": "2026-12-27T01:48:50.000Z"
+    },
+    {
+      "id": "pay1-1",
+      "hash": "8869ec4bb42875dfae420acc0c02f95db8ff2be95b2c8a5ed4f05f38959c10a1",
+      "ledger": 6462495,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAAH9gAAAAAAAAAAQAAAAAAAAAYAAAAABSUWAnTW3FAVKbuaZpYqoyt9yiuCMTK5kFp1M98jkcuAAAAAA==",
+      "at": "2026-12-27T01:48:55.000Z"
+    },
+    {
+      "id": "pay2-1",
+      "hash": "02b893a7f02f4948b588fa6064c645c8d8ccc7930a66966c4fccf20dc4cc5459",
+      "ledger": 6462496,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAAH9gAAAAAAAAAAQAAAAAAAAAYAAAAANFlb27zl00dZI+QF5BKGn+NoZOLCn4xkEIapTueHWW+AAAAAA==",
+      "at": "2026-12-27T01:49:00.000Z"
+    },
+    {
+      "id": "refund-2",
+      "hash": "e2ce078d664840b118bf165edd46c7a505f13e69b2928cd7f5e1c09a335481e6",
+      "ledger": 6462497,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAAAGQAAAAAAAAAAQAAAAAAAAABAAAAAAAAAAA=",
+      "at": "2026-12-27T01:49:05.000Z"
+    },
+    {
+      "id": "sweep-2",
+      "hash": "72348cfb5865edcae0e4a592e95319b3d463606f26eda8666b6a07c0c048ca3f",
+      "ledger": 6462498,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAAJzMAAAAAAAAAAQAAAAAAAAAYAAAAAD3AeJ4T74aEfRZA3+Q2pKXSYBx/otZPjyi0esB5mFwcAAAAAA==",
+      "at": "2026-12-27T01:49:10.000Z"
+    },
+    {
+      "id": "pay0-2",
+      "hash": "be2eddf89568353a6185b740d5d5a4a2cebc5f0133bf128868eee14e55ee2974",
+      "ledger": 6462499,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAAH9gAAAAAAAAAAQAAAAAAAAAYAAAAADv5hetUg+3Dkep6+dOlkqFvIMcmYxk3Y7qk5AvEIQaQAAAAAA==",
+      "at": "2026-12-27T01:49:15.000Z"
+    },
+    {
+      "id": "pay1-2",
+      "hash": "e24d255bc8251b16f2a7fc537e0f3f7a0a26982270a6cf6b8b9b09f058d4364d",
+      "ledger": 6462500,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAAH9gAAAAAAAAAAQAAAAAAAAAYAAAAAICSlYKV87Nlrl9Dkw8Nv8QT1UYVdJ0UbpzxRHz+gxe1AAAAAA==",
+      "at": "2026-12-27T01:49:20.000Z"
+    },
+    {
+      "id": "pay2-2",
+      "hash": "791ceecc60eb8975a6e0bea3c1e3bfed26ee81a293c1d2966fe06ab7097bdbae",
+      "ledger": 6462501,
+      "status": "SUCCESS",
+      "resultXdr": "AAAAAAAAH9gAAAAAAAAAAQAAAAAAAAAYAAAAAKQWJ95DFOoFHRHiZKUaHpfMdMroicM3tvqeROC1qC2bAAAAAA==",
+      "at": "2026-12-27T01:49:25.000Z"
+    }
+  ],
+  "wasmHash": "c1a2d1981ec3d350433c1615acd00708b8062882c116d525f6ba83124248cbfc",
+  "expiry": 6572487,
+  "snapshots": {
+    "initial": {
+      "ledger": 6462488,
+      "units": [
+        "500000000",
+        "300000000",
+        "199900000",
+        "0",
+        "0"
+      ]
+    },
+    "rollback": {
+      "ledger": 6462489,
+      "units": [
+        "500000000",
+        "300000000",
+        "199900000",
+        "0",
+        "0"
+      ]
+    },
+    "paid": {
+      "ledger": 6462491,
+      "units": [
+        "0",
+        "0",
+        "0",
+        "1000000000",
+        "0"
+      ]
+    },
+    "first": {
+      "ledger": 6462496,
+      "units": [
+        "15000000",
+        "30000000",
+        "45000000",
+        "910000000",
+        "0"
+      ]
+    },
+    "final": {
+      "ledger": 6462501,
+      "units": [
+        "40000000",
+        "80000000",
+        "120000000",
+        "760000000",
+        "0"
+      ]
+    }
+  },
+  "simulations": {
+    "repeatSweep": {
+      "ledger": 6462501,
+      "error": "HostError: Error(Contract, #5)"
+    },
+    "repeatClaim": {
+      "ledger": 6462501,
+      "error": "HostError: Error(Contract, #7)"
+    },
+    "unknownIndex": {
+      "ledger": 6462501,
+      "error": "HostError: Error(Contract, #6)"
+    }
+  },
+  "final": {
+    "deposits": [
+      "50000000",
+      "100000000",
+      "150000000"
+    ],
+    "expiry": 6572487,
+    "members": [
+      "GCJSCGLX323KP4GB5WGTGIG5D6GBQM2X6QC3LPX6UODDP6BBBQVS4KM5",
+      "GDHM2RZRHWZCRG7ZPORTFGE5LWZGOZZ4BTYZFQP6225IEDXRWVSI2TMK",
+      "GAC3N42QI6WWWSJL67UFRJOBDZLW4DCAYUUSUZGBMLWXS7AHIMFN32P7"
+    ],
+    "owed": [
+      "0",
+      "0",
+      "0"
+    ],
+    "paid": [
+      "40000000",
+      "80000000",
+      "120000000"
+    ],
+    "received": "240000000",
+    "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "complete": true
+}

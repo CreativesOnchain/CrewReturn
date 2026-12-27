@@ -1,0 +1,8 @@
+node_modules/
+target/
+.local/
+*.log
+*.key
+.env*
+.DS_Store
+public/CrewReturn.html

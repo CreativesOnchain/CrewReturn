@@ -1,0 +1,24 @@
+{
+  "scope": "Testnet Horizon data checked locally by the pinned Quittance verifier. No merchant integration or endorsement.",
+  "verifier": "https://github.com/Quittance-Labs/Quittance0/blob/282c75ad933651a93b89a8412ab649b48714c739/backend/src/services/payment-verification.ts",
+  "txHash": "76e6fe3161a44d1b1e2f0a30625ab769ac6bb9a2159dc0e67500c4f592f688c7",
+  "expected": {
+    "destination": "GDKRZBULAWQQTVDJZM5A4CYVTGFZHQ2SD4MYFGUTSHUQ2TGC5LMCU4HD",
+    "memo": "CR-BV4MAIQOXLGA",
+    "amount": "100",
+    "assetCode": "USDC",
+    "assetIssuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "network": "TESTNET"
+  },
+  "group": "GBV4MAIQOXLGAXPUYJNKODNCO4EPGCGH56PASVS2VN4RTWT4V53YS536",
+  "ledger": 6462477,
+  "settledAt": "2026-12-27T01:47:25Z",
+  "operations": "https://horizon-testnet.stellar.org/transactions/76e6fe3161a44d1b1e2f0a30625ab769ac6bb9a2159dc0e67500c4f592f688c7/operations",
+  "contributions": [
+    "50.0000000",
+    "30.0000000",
+    "20.0000000"
+  ],
+  "singleStudioPayment": "100.0000000",
+  "invoiceAcceptedByVerifier": true
+}

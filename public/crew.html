@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#F8F8F5" />
+    <title>Book together · CrewReturn</title>
+    <link rel="stylesheet" href="./crew.css" />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./index.html">
+        <img src="./mark.svg" alt="" width="36" height="36" />CrewReturn
+      </a>
+      <a class="back" href="./index.html">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24">
+          <path d="M20 12H4m7-7-7 7 7 7" />
+        </svg>
+        Solo demo
+      </a>
+    </header>
+    <main>
+      <h1 id="title" tabindex="-1">Book the studio together</h1>
+      <p id="intro" class="intro">
+        Use three devices to pay one studio bill and share the deposit refund. Each person signs twice
+        with a temporary key that stays on their device.
+      </p>
+      <p id="role" class="context">Stellar Testnet only. No real money or wallet needed.</p>
+      <div id="notice" role="status" aria-live="polite"></div>
+      <div id="flow"><p>Opening the booking…</p></div>
+      <footer>
+        <p>
+          Test USDC has no real value. Each role needs its own device or browser profile. Keep using the
+          same browser until you finish. Resetting or clearing site data removes your temporary key.
+          Never enter a seed phrase.
+        </p>
+        <button id="reset" class="plain" hidden>Reset this device</button>
+      </footer>
+    </main>
+    <noscript>Enable JavaScript to run a Testnet booking.</noscript>
+    <script src="./vendor/stellar-sdk.min.js"></script>
+    <script type="module" src="./crew.mjs"></script>
+  </body>
+</html>

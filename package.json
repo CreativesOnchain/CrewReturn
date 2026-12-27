@@ -1,0 +1,31 @@
+{
+  "name": "crewreturn",
+  "type": "module",
+  "private": true,
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "One studio payment, individual deposit returns on Stellar Testnet",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "start": "node server.mjs",
+    "portable": "node scripts/package.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "compatibility": "node --experimental-vm-modules checks/quittance.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "pilot": "node scripts/pilot.mjs",
+    "verify": "node scripts/verify.mjs",
+    "build:contract": "cargo build --release --target wasm32v1-none --locked"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/manrope": "5.3.2",
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "prettier": "3.6.2"
+  }
+}

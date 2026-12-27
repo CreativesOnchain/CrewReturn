@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CrewReturn — Split a studio bill and get your deposit back</title>
+    <meta
+      name="description"
+      content="Pay a studio invoice together. Each person gets a share of the refund based on how much they put into the deposit. Try a booking with test USDC."
+    />
+    <meta name="theme-color" content="#f8f8f5" />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="frame mast">
+      <a href="#booking" class="brand"
+        ><img src="./mark.svg" width="39" height="39" alt="" />CrewReturn</a
+      >
+      <nav aria-label="Main">
+        <a href="#booking">Booking</a><a href="#receipts">Receipts</a><a href="#guide">How it works</a>
+      </nav>
+      <a href="./crew.html" class="invite"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="9" cy="8" r="3.45" />
+          <path
+            d="M2.5 20v-1.1c0-3.4 2.75-5.2 6.5-5.2s6.5 1.8 6.5 5.2V20M16 4.75a3.45 3.45 0 0 1 0 6.5m2 3.15c2.2.8 3.5 2.3 3.5 4.5V20"
+          /></svg
+        >Sign as a crew</a
+      >
+    </header>
+    <main class="frame" id="app" tabindex="-1"><p>Opening your booking…</p></main>
+    <footer class="frame">
+      <span>Test payments only. No real money moves.</span>
+      <div><a id="contract" target="_blank" rel="noopener noreferrer">View contract ↗</a></div>
+    </footer>
+    <dialog id="sheet" aria-labelledby="dialog-title"></dialog>
+    <div id="announce" class="sr" aria-live="polite"></div>
+    <noscript>Enable JavaScript to calculate returns and try a test payment.</noscript>
+    <script src="./vendor/stellar-sdk.min.js"></script>
+    <script type="module" src="./app.mjs"></script>
+  </body>
+</html>

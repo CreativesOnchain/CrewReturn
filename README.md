@@ -28,7 +28,7 @@ Open [http://127.0.0.1:4187/](http://127.0.0.1:4187/) or the [public app](https:
 
 [![CrewReturn shows each contributor’s studio fee, deposit, total bill and share of the refund](docs/booking.jpg)](https://creativesonchain.github.io/CrewReturn/walkthrough.mp4)
 
-[Watch the captioned walkthrough](https://creativesonchain.github.io/CrewReturn/walkthrough.mp4) or [check the solo booking from the video on Stellar](https://creativesonchain.github.io/CrewReturn/#payment/34d015e1f0d3bc3e525286ae9242702d17a73235d6e8c2edf8a15d7debd3f67d). The video uses screenshots from two Testnet bookings. Its final example uses three separate signing sessions.
+[Watch the narrated walkthrough](https://creativesonchain.github.io/CrewReturn/walkthrough.mp4) or [check the solo booking from the video on Stellar](https://creativesonchain.github.io/CrewReturn/#payment/34d015e1f0d3bc3e525286ae9242702d17a73235d6e8c2edf8a15d7debd3f67d). The video includes English narration and on-screen captions from two Testnet bookings. Its final example uses three separate signing sessions.
 
 [See the live deployment test](docs/judge.md#live-deployment-test) or [open the public group receipt](docs/browser-crew.json). The host closed the booking tab after the studio returned the deposit. Chi finished all three payouts.
 
